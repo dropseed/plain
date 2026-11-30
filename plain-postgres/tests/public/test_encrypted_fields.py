@@ -9,6 +9,7 @@ encrypt/decrypt primitives are in `tests/internal/test_encrypted_internals.py`.
 from app.examples.models.encrypted import SecretStore
 from plain.postgres import F, Q, types
 from plain.postgres.exceptions import FieldError
+from plain.postgres.fields import Field
 from plain.testing import cases, raises
 
 
@@ -109,7 +110,8 @@ def test_contains_lookup_blocked():
 
 def test_transform_blocked():
     field = SecretStore._model_meta.get_field("api_key")
-    assert field.get_transform("lower") is None  # ty: ignore[missing-union-attribute]
+    assert isinstance(field, Field)
+    assert field.get_transform("lower") is None
 
 
 def test_unsupported_lookup_raises_field_error():
