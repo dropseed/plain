@@ -88,10 +88,10 @@ def test_patching_a_method_on_an_instance_leaves_nothing_on_the_instance():
 
 def test_an_instance_attribute_gets_its_own_value_back():
     thing = ThingWithMethods()
-    thing.color = "red"  # ty: ignore[unresolved-attribute]
+    thing.color = "red"  # ty: ignore[missing-attribute]
 
     with patch(thing, "color", "blue"):
-        assert thing.color == "blue"  # ty: ignore[unresolved-attribute]
+        assert thing.color == "blue"  # ty: ignore[missing-attribute]
 
     assert vars(thing) == {"color": "red"}
 
@@ -109,7 +109,7 @@ def test_an_instance_attribute_that_was_the_classes_is_the_classes_again():
 
 def test_a_module_attribute_gets_its_value_back():
     module = types.ModuleType("patched_module")
-    module.LIMIT = 10  # ty: ignore[unresolved-attribute]
+    module.LIMIT = 10  # ty: ignore[missing-attribute]
 
     with patch(module, "LIMIT", 99):
         assert module.LIMIT == 99

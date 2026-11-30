@@ -68,7 +68,7 @@ def conditional_escape(text: Any) -> SafeString | str:
     if isinstance(text, Promise):
         text = str(text)
     if hasattr(text, "__html__"):
-        return text.__html__()  # ty: ignore[call-non-callable]
+        return text.__html__()  # ty: ignore[not-callable]
     else:
         return escape(text)
 

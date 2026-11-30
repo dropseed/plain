@@ -266,7 +266,7 @@ class EncryptedField[T](Field[T]):
             value: Literal[""] | None,
         ) -> Q: ...
         @overload
-        def equals(self, value: None) -> Q: ...  # ty: ignore[invalid-method-override]
+        def equals(self, value: None) -> Q: ...  # ty: ignore[incompatible-method-override]
 
         @overload
         def not_equal(
@@ -274,31 +274,31 @@ class EncryptedField[T](Field[T]):
             value: Literal[""] | None,
         ) -> Q: ...
         @overload
-        def not_equal(self, value: None) -> Q: ...  # ty: ignore[invalid-method-override]
+        def not_equal(self, value: None) -> Q: ...  # ty: ignore[incompatible-method-override]
 
-        def gt(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def gt(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def gte(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def gte(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def lt(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def lt(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def lte(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def lte(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def is_in(self, values: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def is_in(self, values: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def contains(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def contains(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def icontains(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def icontains(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def startswith(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def startswith(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def endswith(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def endswith(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def iequals(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def iequals(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def istartswith(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def istartswith(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
-        def iendswith(self, value: Never) -> Never: ...  # ty: ignore[invalid-method-override]
+        def iendswith(self, value: Never) -> Never: ...  # ty: ignore[incompatible-method-override]
 
     def _lookup_unsupported_message(self, method: str) -> str:
         assert self.name, (

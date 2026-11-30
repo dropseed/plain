@@ -3278,9 +3278,9 @@ if TYPE_CHECKING:
         overloads chose: a list of instances, or of dicts.
         """
 
-        def update(self, **kwargs: Any) -> R: ...  # ty: ignore[invalid-method-override]
+        def update(self, **kwargs: Any) -> R: ...  # ty: ignore[incompatible-method-override]
 
-        def delete(self) -> R: ...  # ty: ignore[invalid-method-override]
+        def delete(self) -> R: ...  # ty: ignore[incompatible-method-override]
 
 else:
     # returning()'s annotations name this, and annotations get evaluated:

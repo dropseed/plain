@@ -100,9 +100,9 @@ def test_dummy_signup():
         # example app's model, which has neither `username` nor this
         # package's `oauth_connections` accessor — so the reads below are
         # correct at runtime and unresolvable at type time.
-        assert user.username == "dummy_username"  # ty: ignore[unresolved-attribute]
+        assert user.username == "dummy_username"  # ty: ignore[missing-attribute]
         assert user.email == "dummy@example.com"
-        connections = user.oauth_connections.query.all()  # ty: ignore[unresolved-attribute]
+        connections = user.oauth_connections.query.all()  # ty: ignore[missing-attribute]
         assert len(connections) == 1
         assert connections[0].provider_key == "dummy"
         assert connections[0].provider_user_id == "dummy_id"
@@ -177,9 +177,9 @@ def test_dummy_login_connection():
         # example app's model, which has neither `username` nor this
         # package's `oauth_connections` accessor — so the reads below are
         # correct at runtime and unresolvable at type time.
-        assert user.username == "dummy_username"  # ty: ignore[unresolved-attribute]
+        assert user.username == "dummy_username"  # ty: ignore[missing-attribute]
         assert user.email == "dummy@example.com"
-        connections = user.oauth_connections.query.all()  # ty: ignore[unresolved-attribute]
+        connections = user.oauth_connections.query.all()  # ty: ignore[missing-attribute]
         assert len(connections) == 1
         assert connections[0].provider_key == "dummy"
         assert connections[0].provider_user_id == "dummy_id"
@@ -267,7 +267,7 @@ def test_dummy_connect():
         # example app's model, which has neither `username` nor this
         # package's `oauth_connections` accessor — so the reads below are
         # correct at runtime and unresolvable at type time.
-        connections = user.oauth_connections.query.all()  # ty: ignore[unresolved-attribute]
+        connections = user.oauth_connections.query.all()  # ty: ignore[missing-attribute]
         assert len(connections) == 1
         assert connections[0].provider_key == "dummy"
         assert connections[0].provider_user_id == "dummy_id"

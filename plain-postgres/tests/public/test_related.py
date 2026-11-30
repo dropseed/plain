@@ -663,7 +663,7 @@ def test_del_missing_foreign_key_keeps_cache_intact():
     del child.__dict__["parent"]  # leave the cache, drop the raw key
 
     fk_field = ChildCascade._model_meta.get_forward_field("parent")
-    assert fk_field.is_cached(child)  # ty: ignore[unresolved-attribute]
+    assert fk_field.is_cached(child)  # ty: ignore[missing-attribute]
     with raises(AttributeError):
         del child.parent
-    assert fk_field.is_cached(child)  # ty: ignore[unresolved-attribute]
+    assert fk_field.is_cached(child)  # ty: ignore[missing-attribute]

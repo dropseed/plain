@@ -209,7 +209,7 @@ def nullable_fields_missing_default(model: type) -> list[str]:
     declaration passed no ``default=``."""
     return [
         field.name
-        for field in model._model_meta.fields  # ty: ignore[unresolved-attribute]
+        for field in model._model_meta.fields  # ty: ignore[missing-attribute]
         if field.allow_null
         and not field.has_declared_default()
         and not _is_db_owned(field)
@@ -227,7 +227,7 @@ def nullable_default_results(model: type) -> list[PreflightResult]:
                 "missing-argument error. Add default=None to the field to make "
                 "them agree — it changes no runtime behavior and no schema."
             ),
-            obj=f"{model.model_options.label}.{field_name}",  # ty: ignore[unresolved-attribute]
+            obj=f"{model.model_options.label}.{field_name}",  # ty: ignore[missing-attribute]
             id="postgres.nullable_field_without_default",
             warning=True,
         )
@@ -501,7 +501,7 @@ def foreign_keys_annotated_as_values(model: type) -> list[tuple[str, str]]:
 
     foreign_keys = {
         field.name: field
-        for field in model._model_meta.fields  # ty: ignore[unresolved-attribute]
+        for field in model._model_meta.fields  # ty: ignore[missing-attribute]
         if isinstance(field, ForeignKeyField)
     }
     if not foreign_keys:
@@ -540,7 +540,7 @@ def foreign_key_annotation_results(model: type) -> list[PreflightResult]:
     """A warning per foreign key `foreign_keys_annotated_as_values` reports."""
     fields = {
         field.name: field
-        for field in model._model_meta.fields  # ty: ignore[unresolved-attribute]
+        for field in model._model_meta.fields  # ty: ignore[missing-attribute]
     }
     results = []
     for field_name, related in foreign_keys_annotated_as_values(model):
@@ -564,7 +564,7 @@ def foreign_key_annotation_results(model: type) -> list[PreflightResult]:
                     "importing the related model under `if TYPE_CHECKING:` when a "
                     "runtime import would be the cycle the string reference avoids."
                 ),
-                obj=f"{model.model_options.label}.{field_name}",  # ty: ignore[unresolved-attribute]
+                obj=f"{model.model_options.label}.{field_name}",  # ty: ignore[missing-attribute]
                 id="postgres.foreign_key_annotated_as_value",
                 warning=True,
             )
@@ -706,7 +706,7 @@ def _check_lazy_references(
         args: list[Any],
         keywords: dict[str, Any],
     ) -> PreflightResult | None:
-        key = (func.__module__, func.__name__)  # ty: ignore[unresolved-attribute]
+        key = (func.__module__, func.__name__)  # ty: ignore[missing-attribute]
         error_fn = known_lazy.get(key, default_error)
         return error_fn(model_key, func, args, keywords) if error_fn else None
 

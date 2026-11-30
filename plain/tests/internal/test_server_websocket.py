@@ -216,7 +216,7 @@ def test_view_exception_closes_1011_and_is_logged_on_a_span() -> None:
     assert span.attributes["http.response.status_code"] == 101
     assert len(span.links) == 1
     # The log record was made inside the socket span.
-    assert errors[0].captured_span_id == span.context.span_id  # ty: ignore[unresolved-attribute]
+    assert errors[0].captured_span_id == span.context.span_id  # ty: ignore[missing-attribute]
 
 
 def test_shutdown_sends_1001_and_cancels_the_view() -> None:

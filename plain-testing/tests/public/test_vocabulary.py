@@ -48,7 +48,7 @@ def test_raises_exception_keeps_the_caught_subclass():
     with raises(ValueError) as caught:
         raise Specific("boom")
 
-    assert caught.exception.detail == "specific"  # ty: ignore[unresolved-attribute]
+    assert caught.exception.detail == "specific"  # ty: ignore[missing-attribute]
 
 
 @cases(("a", True), ("", False))
