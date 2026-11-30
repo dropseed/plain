@@ -42,4 +42,4 @@ def database_management_command[F: Callable[..., Any]](f: F) -> F:
         except MigrationHistoryError as e:
             raise click.ClickException(str(e)) from e
 
-    return wrapper  # ty: ignore[invalid-return-type]
+    return wrapper  # ty: ignore[invalid-explicit-return]

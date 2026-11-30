@@ -101,7 +101,7 @@ def test_build_request_takes_the_clients_keywords() -> None:
 
 def test_a_name_the_client_lacks_is_an_attribute_error_like_any_other() -> None:
     with raises(AttributeError) as caught:
-        Client().force_login  # ty: ignore[unresolved-attribute]  # noqa: B018
+        Client().force_login  # ty: ignore[missing-attribute]  # noqa: B018
 
     assert str(caught.exception) == "'Client' object has no attribute 'force_login'"
 

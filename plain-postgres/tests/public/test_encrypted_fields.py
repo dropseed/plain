@@ -109,7 +109,7 @@ def test_contains_lookup_blocked():
 
 def test_transform_blocked():
     field = SecretStore._model_meta.get_field("api_key")
-    assert field.get_transform("lower") is None  # ty: ignore[unresolved-attribute]
+    assert field.get_transform("lower") is None  # ty: ignore[missing-union-attribute]
 
 
 def test_unsupported_lookup_raises_field_error():

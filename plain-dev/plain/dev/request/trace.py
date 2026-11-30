@@ -404,13 +404,13 @@ def capture_trace_spans() -> Generator[InMemorySpanExporter]:
     original_should_sample = sampler.should_sample
     original_processors = composite._span_processors
 
-    sampler.should_sample = sampling.ALWAYS_ON.should_sample  # ty: ignore[invalid-assignment]
+    sampler.should_sample = sampling.ALWAYS_ON.should_sample
     composite._span_processors = (SimpleSpanProcessor(exporter),)
     try:
         yield exporter
     finally:
         composite._span_processors = original_processors
         if had_sampler_attr:
-            sampler.should_sample = original_should_sample  # ty: ignore[invalid-assignment]
+            sampler.should_sample = original_should_sample
         else:
             del sampler.should_sample

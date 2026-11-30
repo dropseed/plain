@@ -145,7 +145,7 @@ class Field:
         try:
             data = self.to_python(data)
             if hasattr(self, "_coerce"):
-                return self._coerce(data) != self._coerce(initial)  # ty: ignore[call-non-callable]
+                return self._coerce(data) != self._coerce(initial)  # ty: ignore[not-callable]
         except ValidationError:
             return True
         # For purposes of seeing whether something has changed, None is
@@ -680,15 +680,15 @@ class FileField(Field):
 
         return value
 
-    def clean(self, data: Any, initial: Any = None) -> Any:  # ty: ignore[invalid-method-override]
+    def clean(self, value: Any, initial: Any = None) -> Any:
         # If the widget got contradictory inputs, we raise a validation error
-        if data is _FILE_INPUT_CONTRADICTION:
+        if value is _FILE_INPUT_CONTRADICTION:
             raise ValidationError(
                 self.error_messages["contradiction"], code="contradiction"
             )
         # False means the field value should be cleared; further validation is
         # not needed.
-        if data is False:
+        if value is False:
             if not self.required:
                 return False
             # If the field is required, clearing is not possible (the widget
@@ -696,10 +696,10 @@ class FileField(Field):
             # in self.empty_value; if a False value makes it this far
             # it should be validated from here on out as None (so it will be
             # caught by the required check).
-            data = None
-        if not data and initial:
+            value = None
+        if not value and initial:
             return initial
-        return super().clean(data)
+        return super().clean(value)
 
     def bound_data(self, data: Any, initial: Any) -> Any:
         return initial
@@ -729,7 +729,7 @@ class ImageField(FileField):
         if f is None:
             return None
 
-        from PIL import Image  # ty: ignore[unresolved-import]
+        from PIL import Image  # ty: ignore[import-not-found]
 
         # We need to get a file object for Pillow. We might have a path or we might
         # have to read the data into memory.
@@ -885,7 +885,7 @@ class NullBooleanField(BooleanField):
     to None.
     """
 
-    def to_python(self, value: Any) -> bool | None:  # ty: ignore[invalid-method-override]
+    def to_python(self, value: Any) -> bool | None:  # ty: ignore[incompatible-method-override]
         """
         Explicitly check for the string 'True' and 'False', which is what a
         hidden field will submit for True and False, for 'true' and 'false',
@@ -1042,7 +1042,7 @@ class MultipleChoiceField(ChoiceField):
         "invalid_list": "Enter a list of values.",
     }
 
-    def to_python(self, value: Any) -> list[str]:  # ty: ignore[invalid-method-override]
+    def to_python(self, value: Any) -> list[str]:  # ty: ignore[incompatible-method-override]
         if not value:
             return []
         elif not isinstance(value, list | tuple):

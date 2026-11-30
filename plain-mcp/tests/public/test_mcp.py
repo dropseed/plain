@@ -1171,7 +1171,7 @@ def test_allowed_for_override_hides_and_rejects() -> None:
     assert response["result"]["isError"] is True
 
     # With admin → visible and callable
-    mcp.user = {"is_admin": True}  # ty: ignore[unresolved-attribute]
+    mcp.user = {"is_admin": True}  # ty: ignore[missing-attribute]
     assert len(_call(mcp, "tools/list")["result"]["tools"]) == 1
     response = _call(
         mcp,

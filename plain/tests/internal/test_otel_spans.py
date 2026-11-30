@@ -169,7 +169,7 @@ def test_body_error_log_carries_the_request_span() -> None:
         spans = _invoke_handler("middleware_helpers.StreamFailsRouter")
 
     span = _server_span(spans)
-    span_ids = [record.captured_span_id for record in captured.records]  # ty: ignore[unresolved-attribute]
+    span_ids = [record.captured_span_id for record in captured.records]  # ty: ignore[missing-attribute]
     assert span_ids == [span.context.span_id]
 
 
