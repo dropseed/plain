@@ -284,6 +284,7 @@ dependencies = [
     { name = "plain-loginlink" },
     { name = "plain-mcp" },
     { name = "plain-oauth" },
+    { name = "plain-oauthserver" },
     { name = "plain-pages" },
     { name = "plain-passwords" },
     { name = "plain-portal" },
@@ -317,6 +318,7 @@ requires-dist = [
     { name = "plain-loginlink", editable = "plain-loginlink" },
     { name = "plain-mcp", editable = "plain-mcp" },
     { name = "plain-oauth", editable = "plain-oauth" },
+    { name = "plain-oauthserver", editable = "plain-oauthserver" },
     { name = "plain-pages", editable = "plain-pages" },
     { name = "plain-passwords", editable = "plain-passwords" },
     { name = "plain-portal", editable = "plain-portal" },
@@ -1225,6 +1227,7 @@ name = "plain-oauthserver"
 version = "0.2.0"
 source = { editable = "plain-oauthserver" }
 dependencies = [
+    { name = "httpcore" },
     { name = "plain" },
     { name = "plain-auth" },
     { name = "plain-postgres" },
@@ -1238,6 +1241,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpcore", specifier = ">=1.0" },
     { name = "plain", editable = "plain" },
     { name = "plain-auth", editable = "plain-auth" },
     { name = "plain-postgres", editable = "plain-postgres" },

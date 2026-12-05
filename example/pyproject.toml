@@ -23,6 +23,7 @@ dependencies = [
   "plain-portal",
   "plain-postgres",
   "plain-oauth",
+  "plain-oauthserver",
   "plain-pages",
   "plain-passwords",
   "plain-testing",

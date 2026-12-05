@@ -1,9 +1,12 @@
-"""MCP server exposing the notes app workflow tools.
+"""MCP servers exposing the notes app workflow tools.
 
-Auth is a hardcoded bearer token for local/demo use — see `.mcp.json` for
-the header MCP clients need to send. Do NOT deploy this as-is; swap to
-env-var-based token auth (see the `plain.mcp` README) before exposing
+`NotesMCP` (at /mcp) uses a hardcoded bearer token for local/demo use — see
+`.mcp.json` for the header MCP clients need to send. Do NOT deploy this as-is;
+swap to env-var-based token auth (see the `plain.mcp` README) before exposing
 beyond localhost.
+
+`OAuthNotesMCP` (at /mcp-oauth) serves the same tools behind `plain.oauthserver`,
+so an MCP client like Claude's custom connector can sign in as any user.
 
 Auto-discovered by `plain.mcp` on startup. Mounted in `app/urls.py`.
 """
@@ -13,7 +16,8 @@ import hmac
 from functools import cached_property
 from typing import Literal
 
-from plain.mcp import MCPTool, MCPUnauthorized, MCPView
+from plain.mcp import MCPTool, MCPUnauthorized, MCPView, OAuthResourceServer, TokenInfo
+from plain.oauthserver import validate_access_token
 from plain.postgres import Q
 
 from app.notes.models import Note
@@ -221,3 +225,15 @@ class NotesMCP(MCPView):
     @cached_property
     def user(self) -> User:
         return User.query.get(email=DEV_USER_EMAIL)
+
+
+class OAuthNotesMCP(OAuthResourceServer, NotesMCP):
+    """The notes tools for the user an OAuth access token belongs to."""
+
+    name = "plain-example-oauth"
+
+    def authenticate_token(self, token: str) -> TokenInfo | None:
+        access_token = validate_access_token(token, resource=self.oauth_resource)
+        if access_token is None:
+            return None
+        return TokenInfo(access_token.user, access_token.scopes)

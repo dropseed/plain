@@ -10,16 +10,14 @@ if TYPE_CHECKING:
     from .models import AccessToken
 
 
-def validate_access_token(
-    token: str, *, resource: str | None = None
-) -> AccessToken | None:
+def validate_access_token(token: str, *, resource: str) -> AccessToken | None:
     """Return the live `AccessToken` for a bearer value, or `None`.
 
-    `None` covers unknown, expired, and revoked tokens. When `resource` is
-    given and the token is audience-bound (RFC 8707), the bound resource must
-    match — a token minted for a different endpoint is rejected. Omitting
-    `resource` (or a token with no bound resource) skips the audience check, so
-    pass `resource=` whenever the caller is a specific endpoint.
+    `None` covers unknown, expired, and revoked tokens, and tokens bound to a
+    different resource (RFC 8707). `resource` is the URL of the endpoint
+    checking the token, and the token must have been issued for exactly that
+    URL. The MCP spec requires this audience check: without it, a token issued
+    for one server would work at every other server that trusts this one.
     """
     from .models import AccessToken, _hash_token
 
@@ -30,6 +28,6 @@ def validate_access_token(
 
     if not access_token.is_valid():
         return None
-    if resource and access_token.resource and access_token.resource != resource:
+    if access_token.resource != resource:
         return None
     return access_token

@@ -19,6 +19,7 @@ INSTALLED_PACKAGES = [
     "plain.mcp",
     "plain.postgres",
     "plain.oauth",
+    "plain.oauthserver",
     "plain.pages",
     "plain.passwords",
     "plain.sessions",
