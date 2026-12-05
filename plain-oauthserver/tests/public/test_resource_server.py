@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from oauth_helpers import (
+    RESOURCE,
     generate_pkce_pair,
     issue_token_pair,
     make_public_app,
@@ -14,7 +15,6 @@ from plain.testing import Client
 from plain.utils import timezone
 
 REDIRECT_URI = "http://localhost:3000/callback"
-RESOURCE = "https://mcp.example.com/mcp"
 
 
 # Validate access token
@@ -22,14 +22,22 @@ def test_valid_token():
     user = make_user()
     public_app = make_public_app()
     access, _ = issue_token_pair(public_app, user, access="tok")
-    result = validate_access_token("tok")
+    result = validate_access_token("tok", resource=RESOURCE)
     assert result is not None
     assert result.id == access.id
     assert result.user.id == user.id
 
 
 def test_unknown_token():
-    assert validate_access_token("does-not-exist") is None
+    assert validate_access_token("does-not-exist", resource=RESOURCE) is None
+
+
+def test_non_ascii_token():
+    # A token this server issued is always ASCII. Anything else is unknown,
+    # not an error.
+    issue_token_pair(make_public_app(), make_user(), access="tok")
+    assert validate_access_token("t\u00f6k", resource=RESOURCE) is None
+    assert validate_access_token("tok\U0001f511", resource=RESOURCE) is None
 
 
 def test_revoked_token():
@@ -38,7 +46,7 @@ def test_revoked_token():
     access, _ = issue_token_pair(public_app, user, access="tok")
     access.revoked = True
     access.update(fields=["revoked"])
-    assert validate_access_token("tok") is None
+    assert validate_access_token("tok", resource=RESOURCE) is None
 
 
 def test_expired_token():
@@ -47,7 +55,7 @@ def test_expired_token():
     access, _ = issue_token_pair(public_app, user, access="tok")
     access.expires_at = timezone.now() - timedelta(minutes=1)
     access.update(fields=["expires_at"])
-    assert validate_access_token("tok") is None
+    assert validate_access_token("tok", resource=RESOURCE) is None
 
 
 def test_audience_match():
@@ -64,13 +72,13 @@ def test_audience_mismatch_rejected():
     assert validate_access_token("tok", resource="https://other/mcp") is None
 
 
-def test_unbound_token_is_audience_agnostic():
-    # A token minted with no resource (empty) validates at any endpoint —
-    # audience binding is opt-in, set by passing `resource` at issue time.
+def test_token_without_a_resource_is_rejected():
+    # Tokens from before every grant had to name its resource are bound to
+    # nothing, and must not validate at any endpoint.
     user = make_user()
     public_app = make_public_app()
-    issue_token_pair(public_app, user, access="tok")  # resource defaults to ""
-    assert validate_access_token("tok", resource="https://anything/mcp") is not None
+    issue_token_pair(public_app, user, access="tok", resource="")
+    assert validate_access_token("tok", resource=RESOURCE) is None
 
 
 def test_roundtrip_from_token_endpoint():

@@ -5,17 +5,19 @@ connector) needs to authenticate an end user against a Plain app:
 
 - Authorization server metadata (RFC 8414)
 - Dynamic client registration (RFC 7591) — public clients, PKCE
+- Client ID Metadata Documents (SEP-991) — URL client_ids, see cimd.py
 - Authorization code grant with PKCE (RFC 7636), audience-bound (RFC 8707)
 - Token endpoint with refresh-token rotation (RFC 6749, OAuth 2.1)
 - Token revocation (RFC 7009)
 """
 
+import string
 from datetime import timedelta
 from typing import Any
 from urllib.parse import urlencode, urlparse, urlunparse
 
 from plain.auth.views import AuthView
-from plain.http import JsonResponse, RedirectResponse, Request, Response
+from plain.http import JsonResponse, Request, Response
 from plain.postgres import transaction
 from plain.runtime import settings
 from plain.templates import Template
@@ -23,37 +25,34 @@ from plain.urls import reverse
 from plain.utils import timezone
 from plain.views import View
 
+from .cimd import (
+    ClientMetadataError,
+    is_client_id_url,
+    is_client_id_url_allowed,
+    resolve_client_metadata,
+)
 from .models import (
-    _LOOPBACK_HOSTS,
+    MAX_CODE_CHALLENGE_LENGTH,
+    MAX_RESOURCE_LENGTH,
+    MAX_SCOPE_LENGTH,
     AccessToken,
     AuthorizationCode,
     OAuthApplication,
     RefreshToken,
+    _clean_client_name,
     _generate_token,
     _hash_token,
+    _validate_redirect_uris,
 )
 
 _GRANT_TYPES = ["authorization_code", "refresh_token"]
+_PKCE_CHARACTERS = frozenset(string.ascii_letters + string.digits + "-._~")
 _RESPONSE_TYPES = ["code"]
 
 
 def _issuer(request: Request) -> str:
     # request.scheme is proxy-aware (X-Forwarded-Proto), matching build_absolute_uri.
     return f"{request.scheme}://{request.host}"
-
-
-def _is_allowed_redirect_uri(uri: str) -> bool:
-    """OAuth 2.1: redirect URIs must be HTTPS, or loopback for native clients."""
-    # Reject whitespace and fragments: redirect_uris are stored space-joined, so a
-    # value containing whitespace would smuggle in a second, unvalidated URI.
-    if any(c.isspace() for c in uri):
-        return False
-    parsed = urlparse(uri)
-    if parsed.fragment:
-        return False
-    if parsed.scheme == "https":
-        return True
-    return parsed.scheme == "http" and parsed.hostname in _LOOPBACK_HOSTS
 
 
 class AuthorizationServerMetadataView(View):
@@ -71,9 +70,16 @@ class AuthorizationServerMetadataView(View):
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": ["none"],
             "scopes_supported": list(settings.OAUTH_SERVER_SCOPES_SUPPORTED),
+            # RFC 9207: every authorization response, success or error, carries
+            # `iss`, so clients can tell which server answered.
+            "authorization_response_iss_parameter_supported": True,
         }
         if settings.OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION:
             metadata["registration_endpoint"] = issuer + reverse("oauthserver:register")
+        # Claude picks CIMD over DCR only when this is true *and* "none" is in
+        # token_endpoint_auth_methods_supported (it always is — see above).
+        if settings.OAUTH_SERVER_ALLOW_CLIENT_ID_METADATA_DOCUMENTS:
+            metadata["client_id_metadata_document_supported"] = True
         return JsonResponse(metadata)
 
 
@@ -94,20 +100,15 @@ class RegisterView(View):
         if not isinstance(metadata, dict):
             return _oauth_error("invalid_client_metadata", "Body must be a JSON object")
 
-        redirect_uris = metadata.get("redirect_uris")
-        if not isinstance(redirect_uris, list) or not redirect_uris:
-            return _oauth_error("invalid_redirect_uri", "redirect_uris is required")
-        if not all(
-            isinstance(u, str) and _is_allowed_redirect_uri(u) for u in redirect_uris
-        ):
-            return _oauth_error(
-                "invalid_redirect_uri", "redirect_uris must be HTTPS or loopback"
-            )
+        try:
+            redirect_uris = _validate_redirect_uris(metadata.get("redirect_uris"))
+        except ValueError as exc:
+            return _oauth_error("invalid_redirect_uri", str(exc))
 
         # Every client is public (PKCE-proven); we never issue a secret, so any
         # requested token_endpoint_auth_method is overridden to "none".
         application = OAuthApplication(
-            name=metadata.get("client_name", ""),
+            name=_clean_client_name(metadata.get("client_name")),
             redirect_uris=" ".join(redirect_uris),
         )
         application.create()
@@ -137,10 +138,23 @@ class AuthorizeView(AuthView):
         if error:
             return self._render({"error": error})
 
+        assert application is not None  # a None error implies a valid client
         params = self.request.query_params
+        client_id = params.get("client_id", "")
+        redirect_uri = params.get("redirect_uri", "")
         return self._render(
             {
                 "application": application,
+                # A client_name is self-asserted, so for a metadata-document
+                # client the consent screen leads with the host that serves
+                # the document — the one thing about the client we've verified.
+                "client_host": (
+                    urlparse(client_id).hostname
+                    if is_client_id_url(client_id)
+                    else None
+                ),
+                "redirect_host": urlparse(redirect_uri).hostname or "",
+                "loopback_only": application.is_loopback_only(),
                 "scope": params.get("scope", ""),
                 "params": {
                     "response_type": "code",
@@ -172,7 +186,14 @@ class AuthorizeView(AuthView):
         state = form.get("state", "")
 
         if form.get("action") != "approve":
-            return _redirect(redirect_uri, {"error": "access_denied", "state": state})
+            return self._redirect_to_client(
+                redirect_uri,
+                {
+                    "error": "access_denied",
+                    "state": state,
+                    "iss": _issuer(self.request),
+                },
+            )
 
         # login_required=True guarantees a user, but the checker can't see that
         # from the class attribute -- AuthView.user stays `User | None`.
@@ -190,9 +211,30 @@ class AuthorizeView(AuthView):
         )
         auth_code.create()
 
-        return _redirect(
+        return self._redirect_to_client(
             redirect_uri,
             {"code": auth_code.code, "state": state, "iss": _issuer(self.request)},
+        )
+
+    def _redirect_to_client(
+        self, redirect_uri: str, params: dict[str, str]
+    ) -> Response:
+        """Send the browser back to the client with the authorization response.
+
+        This is a page that navigates itself, not a 302. The consent form posts
+        here, and browsers apply CSP `form-action` to every redirect that
+        follows a form submission — so under the common `form-action 'self'`
+        a 302 to the client is blocked and Approve silently does nothing. A
+        navigation started by the page isn't a form submission, so it works
+        under any policy.
+        """
+        location = _with_query(redirect_uri, params)
+        html = Template("oauthserver/redirect.html").render({"location": location})
+        # The location carries the authorization code.
+        return Response(
+            html,
+            content_type="text/html",
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
         )
 
     def _render(self, context: dict[str, Any]) -> Response:
@@ -202,6 +244,9 @@ class AuthorizeView(AuthView):
             "request": self.request,
             "error": None,
             "application": None,
+            "client_host": None,
+            "redirect_host": "",
+            "loopback_only": False,
             "scope": "",
             "params": {},
             **context,
@@ -218,26 +263,49 @@ class AuthorizeView(AuthView):
         resolves, so a redirect-back is only ever attempted against a URI
         already proven to belong to that client.
         """
+        if _contains_nul(params):
+            return None, "Request values must not contain NUL characters"
         if params.get("response_type", "") != "code":
             return None, "response_type must be 'code'"
 
         client_id = params.get("client_id", "")
         if not client_id:
             return None, "Missing client_id"
-        try:
-            application = OAuthApplication.query.get(
-                OAuthApplication.client_id.equals(client_id)
-            )
-        except OAuthApplication.DoesNotExist:
-            return None, f"Unknown client_id: {client_id}"
+        if is_client_id_url(client_id):
+            # A URL client_id names a hosted metadata document — fetched (or
+            # served from the stored copy) and registered on the fly.
+            if not is_client_id_url_allowed(client_id):
+                return None, f"Unknown client_id: {client_id}"
+            if _is_this_server(client_id, self.request.host):
+                # Never fetch from ourselves (draft -03 §6).
+                return None, "client_id must not be on this server"
+            try:
+                application = resolve_client_metadata(client_id)
+            except ClientMetadataError as e:
+                return None, f"Could not use client_id {client_id}: {e}"
+        else:
+            try:
+                application = OAuthApplication.query.get(
+                    OAuthApplication.client_id.equals(client_id)
+                )
+            except OAuthApplication.DoesNotExist:
+                return None, f"Unknown client_id: {client_id}"
 
         # Validate the redirect target before anything else can act on it —
         # OAuth 2.1 §4.1.2.1 says to inform the user here, not redirect.
         if not application.is_valid_redirect_uri(params.get("redirect_uri", "")):
             return application, "Invalid redirect_uri"
 
-        if not params.get("code_challenge", ""):
+        code_challenge = params.get("code_challenge", "")
+        if not code_challenge:
             return application, "Missing code_challenge (PKCE is required)"
+        # RFC 7636 §4.2: an S256 challenge is 43 base64url characters; the
+        # grammar allows up to 128.
+        max_length = MAX_CODE_CHALLENGE_LENGTH
+        if not 43 <= len(
+            code_challenge
+        ) <= max_length or not _PKCE_CHARACTERS.issuperset(code_challenge):
+            return application, "Invalid code_challenge"
         method = params.get("code_challenge_method", "")
         if method and method != "S256":
             return application, "code_challenge_method must be 'S256'"
@@ -248,6 +316,16 @@ class AuthorizeView(AuthView):
         unsupported = [s for s in params.get("scope", "").split() if s not in supported]
         if unsupported:
             return application, f"Unsupported scope(s): {' '.join(unsupported)}"
+        if len(params.get("scope", "")) > MAX_SCOPE_LENGTH:
+            return application, "scope is too long"
+
+        # Every token is bound to one resource, and validate_access_token
+        # requires a match, so a token without one would never work.
+        resource = params.get("resource", "")
+        if not resource:
+            return application, "Missing resource (RFC 8707 resource indicator)"
+        if not _is_valid_resource(resource):
+            return application, "Invalid resource"
 
         return application, None
 
@@ -268,7 +346,7 @@ class TokenView(View):
                 )
 
     def _authorization_code(self) -> JsonResponse:
-        application = _resolve_client(self.request)
+        application = _resolve_client(self.request, for_new_tokens=True)
         if isinstance(application, JsonResponse):
             return application
 
@@ -300,6 +378,8 @@ class TokenView(View):
                 return _oauth_error("invalid_grant", "Authorization code expired")
             if auth_code.redirect_uri != form.get("redirect_uri", ""):
                 return _oauth_error("invalid_grant", "redirect_uri mismatch")
+            if _requests_other_resource(form, auth_code.resource):
+                return _resource_mismatch_error()
             if not auth_code.verify_code_challenge(code_verifier):
                 return _oauth_error("invalid_grant", "PKCE verification failed")
 
@@ -311,7 +391,7 @@ class TokenView(View):
             )
 
     def _refresh_token(self) -> JsonResponse:
-        application = _resolve_client(self.request)
+        application = _resolve_client(self.request, for_new_tokens=True)
         if isinstance(application, JsonResponse):
             return application
 
@@ -340,6 +420,15 @@ class TokenView(View):
             # Carry the grant forward from the old access token before revoking it.
             scope = refresh.access_token.scope
             resource = refresh.access_token.resource
+            if not resource:
+                # Granted before every token had to name its resource. Its
+                # tokens can't pass validate_access_token, so send the client
+                # back through authorization instead of issuing more of them.
+                return _oauth_error(
+                    "invalid_grant", "Grant has no resource; authorize again"
+                )
+            if _requests_other_resource(self.request.form_data, resource):
+                return _resource_mismatch_error()
 
             # Rotate: invalidate the old pair before issuing a new one.
             refresh.revoked = True
@@ -386,16 +475,105 @@ class RevocationView(View):
         return Response(status_code=200)
 
 
-def _resolve_client(request: Request) -> OAuthApplication | JsonResponse:
-    """Look up the public client by client_id (PKCE / the refresh token is the proof)."""
+def _requests_other_resource(form: Any, granted_resource: str) -> bool:
+    """Whether a token request names a resource other than the one granted.
+
+    RFC 8707 lets a token request repeat `resource`. Each grant covers one
+    resource, so the only acceptable value is that one.
+    """
+    requested = form.getlist("resource")
+    return any(value != granted_resource for value in requested)
+
+
+def _resource_mismatch_error() -> JsonResponse:
+    return _oauth_error(
+        "invalid_target", "resource does not match the authorized resource"
+    )
+
+
+def _is_valid_resource(resource: str) -> bool:
+    """RFC 8707 §2: an absolute URI with no fragment. Limited to http(s)."""
+    if (
+        len(resource) > MAX_RESOURCE_LENGTH
+        or not resource.isascii()
+        or not resource.isprintable()
+    ):
+        return False
+    if any(c.isspace() for c in resource):
+        return False
+    try:
+        parsed = urlparse(resource)
+    except ValueError:
+        return False
+    return (
+        parsed.scheme in ("https", "http")
+        and bool(parsed.netloc)
+        and not parsed.fragment
+    )
+
+
+def _contains_nul(params: Any) -> bool:
+    """Whether any key or value has a NUL, which Postgres text can't store."""
+    return any(
+        "\x00" in key or any("\x00" in value for value in values)
+        for key, values in params.lists()
+    )
+
+
+def _is_this_server(client_id: str, request_host: str) -> bool:
+    """Whether a client_id URL points at this server, however the host is written."""
+    try:
+        client = urlparse(client_id)
+        server = urlparse(f"//{request_host}")
+        client_port = client.port or 443
+        server_port = server.port or 443
+    except ValueError:
+        # validate_client_id_url rejects a malformed URL with a clear message.
+        return False
+    client_host = (client.hostname or "").rstrip(".")
+    server_host = (server.hostname or "").rstrip(".")
+    return client_host == server_host and client_port == server_port
+
+
+def _resolve_client(
+    request: Request, *, for_new_tokens: bool = False
+) -> OAuthApplication | JsonResponse:
+    """Look up the public client by client_id (PKCE / the refresh token is the proof).
+
+    A metadata-document client is looked up the same way — its row was created
+    at /authorize, and nothing here depends on the document (the redirect_uri
+    is bound to the code, not re-checked against the registration), so the
+    token and revocation endpoints never fetch. When tokens are about to be
+    issued, the settings still have to allow that client — turning metadata
+    documents off stops refreshes too. Revocation is always allowed.
+    """
+    # Every value on these endpoints is checked here because both call this
+    # first: a NUL would otherwise reach a Postgres query and raise.
+    if _contains_nul(request.form_data):
+        return _oauth_error(
+            "invalid_request", "Request values must not contain NUL characters"
+        )
     client_id = request.form_data.get("client_id", "")
     if not client_id:
         return _oauth_error("invalid_client", "Missing client_id", status_code=401)
 
     try:
-        return OAuthApplication.query.get(OAuthApplication.client_id.equals(client_id))
+        application = OAuthApplication.query.get(
+            OAuthApplication.client_id.equals(client_id)
+        )
     except OAuthApplication.DoesNotExist:
         return _oauth_error("invalid_client", "Unknown client", status_code=401)
+
+    if for_new_tokens and is_client_id_url(client_id):
+        if not is_client_id_url_allowed(client_id):
+            return _oauth_error("invalid_client", "Unknown client", status_code=401)
+        if application.metadata_fetched_at is None:
+            # The client's document went missing or became invalid at its
+            # last fetch. It gets tokens again once a fetch succeeds.
+            return _oauth_error(
+                "invalid_client", "Client metadata is no longer valid", status_code=401
+            )
+    return application
 
 
 def _issue_tokens(
@@ -437,16 +615,13 @@ def _issue_tokens(
     )
 
 
-def _redirect(redirect_uri: str, params: dict[str, str]) -> RedirectResponse:
+def _with_query(redirect_uri: str, params: dict[str, str]) -> str:
+    """`redirect_uri` with the non-empty `params` added to its query string."""
     params = {k: v for k, v in params.items() if v}
     parsed = urlparse(redirect_uri)
     separator = "&" if parsed.query else ""
     new_query = parsed.query + separator + urlencode(params)
-    return RedirectResponse(
-        urlunparse(parsed._replace(query=new_query)),
-        status_code=302,
-        allow_external=True,
-    )
+    return urlunparse(parsed._replace(query=new_query))
 
 
 def _oauth_error(

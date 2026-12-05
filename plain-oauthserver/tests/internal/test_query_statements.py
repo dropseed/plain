@@ -10,32 +10,18 @@ those atomic blocks are the outermost ones.
 """
 
 import threading
-from datetime import timedelta
 
 from oauth_helpers import (
+    REDIRECT_URI,
     generate_pkce_pair,
     issue_token_pair,
+    make_auth_code,
     make_public_app,
     make_user,
 )
-from plain.oauthserver.models import AuthorizationCode
 from plain.postgres.db import get_connection
 from plain.postgres.testing import capture_queries, isolated_db
 from plain.testing import Client
-from plain.utils import timezone
-
-REDIRECT_URI = "http://localhost:3000/callback"
-
-
-def make_auth_code(application, user, code_challenge):
-    return AuthorizationCode.query.create(
-        application=application,
-        user=user,
-        redirect_uri=REDIRECT_URI,
-        scope="read",
-        code_challenge=code_challenge,
-        expires_at=timezone.now() + timedelta(minutes=10),
-    )
 
 
 def post_token(payload):

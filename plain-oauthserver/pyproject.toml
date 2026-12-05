@@ -11,6 +11,7 @@ dependencies = [
   "plain.auth>=0.29.0,<1.0.0",
   "plain.postgres>=0.121.0,<1.0.0",
   "plain.templates>=0.1.0,<1.0.0",
+  "httpcore>=1.0",
 ]
 
 [dependency-groups]
