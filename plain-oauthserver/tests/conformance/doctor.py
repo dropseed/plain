@@ -136,6 +136,7 @@ def main(mcp_url: str) -> int:
                 "state": "oauth-doctor",
                 "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
                 "code_challenge_method": "S256",
+                "resource": prm.get("resource", mcp_url),
             }
         )
         status, location, body = _get_without_redirects(
