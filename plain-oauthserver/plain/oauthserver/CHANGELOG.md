@@ -1,5 +1,15 @@
 # plain-oauthserver changelog
 
+## [0.3.1](https://github.com/dropseed/plain/releases/plain-oauthserver@0.3.1) (2026-12-05)
+
+### What's changed
+
+- Requires `plain.postgres` 0.122.0. The models annotate fields with names imported only for type checking (`User`, `datetime`), and the plain-postgres 0.121.0 preflight evaluated those annotations and raised `NameError`. 0.122.0 reads them without evaluating ([c029694a29](https://github.com/dropseed/plain/commit/c029694a29))
+
+### Upgrade instructions
+
+- Upgrade `plain.postgres` to 0.122.0 or newer if you haven't.
+
 ## [0.3.0](https://github.com/dropseed/plain/releases/plain-oauthserver@0.3.0) (2026-12-05)
 
 ### What's changed
