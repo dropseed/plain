@@ -1,5 +1,15 @@
 # plain-mcp changelog
 
+## [0.8.2](https://github.com/dropseed/plain/releases/plain-mcp@0.8.2) (2026-12-05)
+
+### What's changed
+
+- The OAuth section of the README describes clients identifying themselves either with a hosted Client ID Metadata Document or by registering dynamically ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+
+### Upgrade instructions
+
+- No changes required.
+
 ## [0.8.1](https://github.com/dropseed/plain/releases/plain-mcp@0.8.1) (2026-10-06)
 
 ### What's changed
