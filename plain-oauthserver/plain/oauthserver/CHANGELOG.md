@@ -1,5 +1,35 @@
 # plain-oauthserver changelog
 
+## [0.3.0](https://github.com/dropseed/plain/releases/plain-oauthserver@0.3.0) (2026-12-05)
+
+### What's changed
+
+- A `client_id` can now be an HTTPS URL to a hosted Client ID Metadata Document (draft-ietf-oauth-client-id-metadata-document-03), which is what Claude's custom connector recommends and what Claude Code, ChatGPT, and VS Code use. Server metadata advertises `client_id_metadata_document_supported`. Dynamic registration still works as the fallback ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- New settings `OAUTH_SERVER_ALLOW_CLIENT_ID_METADATA_DOCUMENTS` (default `True`) and `OAUTH_SERVER_CLIENT_ID_METADATA_ALLOWED_HOSTS` (default `None`, meaning any public host) ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- Only `/authorize` fetches a client's document, using httpcore with a guarded connection: every DNS answer must be a public address, one 5 second deadline covers the whole fetch, no redirects or compression, a 5 KB cap, and at most 8 fetches at once. Proxy settings are not used ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- A fetched document is stored as an `OAuthApplication` row keyed by its URL (new `metadata_fetched_at` and `metadata_expires_at` fields) and cached per `Cache-Control`, between 5 minutes and 24 hours. When a refetch fails temporarily (timeout, 5xx, a 403, redirect, or HTML page from bot protection), the stored copy is used for up to 7 days, retried every 5 minutes. A 404/410 or an invalid document clears it, and the token endpoint refuses that client until a fetch succeeds ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- Turning metadata documents off, or leaving a host out of the allowlist, also stops new tokens (including refreshes) for those clients. Revocation is always allowed ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- Approving or denying on the consent screen now renders `oauthserver/redirect.html`, a page that navigates to the client, instead of a 302. Browsers apply CSP `form-action` to redirects after a form POST, so under `form-action 'self'` the Approve button did nothing ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- Authorization responses include `iss` (RFC 9207), and server metadata advertises `authorization_response_iss_parameter_supported` ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- The consent screen leads with the host of a metadata-document client (its `client_name` is self-asserted), shows the host the user returns to, and warns when every redirect URI is loopback. `authorize.html` receives `client_host`, `redirect_host`, and `loopback_only`, and `OAuthApplication.is_loopback_only()` is new ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- `validate_access_token()` requires `resource=`, and a token must have been issued for exactly that resource. Tokens issued without one no longer validate ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- `/authorize` requires a `resource` parameter (an absolute http(s) URL without a fragment). The token endpoint returns `invalid_target` for a `resource` other than the authorized one, and refuses to refresh a grant that has none, so that client authorizes again ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- A redirect URI is validated before a loopback port is ignored, so `http://evil.com\@127.0.0.1/cb` no longer matches a registered `http://127.0.0.1/cb` ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- NUL and control characters, non-ASCII tokens and code verifiers, and oversized `scope`, `resource`, `redirect_uris`, and `code_challenge` values return an OAuth error instead of a 500. A `code_challenge` must be 43 to 128 base64url characters ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- A dynamically registered `client_name` has control and bidi characters removed and is cut to 100 characters ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+- New dependency on `httpcore` ([ba9cffb59c](https://github.com/dropseed/plain/commit/ba9cffb59c))
+
+### Upgrade instructions
+
+- Run `plain postgres sync` to apply migration `0002`, which adds two nullable columns to `OAuthApplication`.
+- Pass `resource=` to every `validate_access_token()` call: the URL of the endpoint checking the token, such as `self.oauth_resource` in a `plain.mcp` `OAuthResourceServer`.
+- If your app creates `AccessToken` rows itself (for an internal client, for example), set `resource` to the URL that will validate them.
+- If you override `oauthserver/authorize.html`, show `client_host` in place of the application name when it is set, and consider showing `redirect_host` and the `loopback_only` warning.
+- If you widened CSP `form-action` on the consent view so the redirect after Approve isn't blocked, that workaround is no longer needed.
+- Tests or overrides that expect a 302 from the consent POST should now expect a 200 page whose link and meta refresh point at the client's redirect URI.
+- The app's servers need outbound HTTPS to the hosts that serve client metadata documents (`claude.ai` for Claude). If that isn't possible, set `OAUTH_SERVER_ALLOW_CLIENT_ID_METADATA_DOCUMENTS = False` (or `PLAIN_OAUTH_SERVER_ALLOW_CLIENT_ID_METADATA_DOCUMENTS=false`) and clients fall back to dynamic registration.
+- Existing connections keep working, except that a grant issued without a `resource` has to authorize again at its next refresh.
+
 ## [0.2.0](https://github.com/dropseed/plain/releases/plain-oauthserver@0.2.0) (2026-09-21)
 
 ### What's changed
