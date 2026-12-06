@@ -35,7 +35,7 @@ class NotesTool(MCPTool):
 
     # The documented narrowing pattern; ty flags any narrowed mutable
     # attribute, but the dispatcher only ever sets a NotesMCP here.
-    mcp: NotesMCP  # ty: ignore[invalid-mutable-override]
+    mcp: NotesMCP  # ty: ignore[incompatible-mutable-override]
 
     @property
     def user(self) -> User:

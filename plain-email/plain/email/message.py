@@ -1,13 +1,11 @@
 import mimetypes
+from email import _header_value_parser as header_value_parser
 from email import charset as Charset
 from email import encoders as Encoders
 from email import generator, message_from_string
 from email.errors import HeaderParseError
 from email.header import Header
 from email.headerregistry import Address
-from email.headerregistry import (
-    parser as headerregistry_parser,  # ty: ignore[unresolved-import]
-)
 from email.message import Message
 from email.mime.base import MIMEBase
 from email.mime.message import MIMEMessage
@@ -97,7 +95,7 @@ def _sanitize_address(addr: str | tuple[str, str], encoding: str) -> str:
     if not isinstance(addr, tuple):
         addr = force_str(addr)
         try:
-            token, rest = headerregistry_parser.get_mailbox(addr)
+            token, rest = header_value_parser.get_mailbox(addr)
         except HeaderParseError, ValueError, IndexError:
             raise ValueError(f'Invalid address "{addr}"')
         else:
@@ -161,14 +159,14 @@ class MIMEMixin:
         return fp.getvalue()
 
 
-class SafeMIMEMessage(MIMEMixin, MIMEMessage):  # ty: ignore[invalid-method-override]
+class SafeMIMEMessage(MIMEMixin, MIMEMessage):  # ty: ignore[incompatible-method-override]
     def __setitem__(self, name: str, val: str) -> None:
         # message/rfc822 attachments must be ASCII
         name, val = _forbid_multi_line_headers(name, val, "ascii")
         MIMEMessage.__setitem__(self, name, val)
 
 
-class SafeMIMEText(MIMEMixin, MIMEText):  # ty: ignore[invalid-method-override]
+class SafeMIMEText(MIMEMixin, MIMEText):  # ty: ignore[incompatible-method-override]
     def __init__(
         self, _text: str, _subtype: str = "plain", _charset: str | None = None
     ) -> None:
@@ -179,7 +177,7 @@ class SafeMIMEText(MIMEMixin, MIMEText):  # ty: ignore[invalid-method-override]
         name, val = _forbid_multi_line_headers(name, val, self.encoding)
         MIMEText.__setitem__(self, name, val)
 
-    def set_payload(  # ty: ignore[invalid-method-override]
+    def set_payload(  # ty: ignore[incompatible-method-override]
         self, payload: str, charset: str | Charset.Charset | None = None
     ) -> None:
         if charset == "utf-8" and not isinstance(charset, Charset.Charset):
@@ -193,7 +191,7 @@ class SafeMIMEText(MIMEMixin, MIMEText):  # ty: ignore[invalid-method-override]
         MIMEText.set_payload(self, payload, charset=charset)
 
 
-class SafeMIMEMultipart(MIMEMixin, MIMEMultipart):  # ty: ignore[invalid-method-override]
+class SafeMIMEMultipart(MIMEMixin, MIMEMultipart):  # ty: ignore[incompatible-method-override]
     def __init__(
         self,
         _subtype: str = "mixed",

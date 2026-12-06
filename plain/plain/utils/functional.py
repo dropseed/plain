@@ -126,7 +126,7 @@ def lazy(func: Callable[..., Any], *resultclasses: type) -> Callable[..., Any]:
         def __eq__(self, other: object) -> bool:
             if isinstance(other, Promise):
                 # The mangled __cast exists on the runtime proxy subclass.
-                other = other.__cast()  # ty: ignore[unresolved-attribute]
+                other = other.__cast()  # ty: ignore[missing-attribute]
             return self.__cast() == other
 
         def __lt__(self, other: Any) -> bool:
@@ -218,7 +218,7 @@ def new_method_proxy(func: Callable[..., Any]) -> Callable[..., Any]:
             _wrapped = self._wrapped
         return func(_wrapped, *args)
 
-    inner._mask_wrapped = False  # ty: ignore[unresolved-attribute]
+    inner._mask_wrapped = False  # ty: ignore[missing-attribute]
     return inner
 
 

@@ -128,7 +128,7 @@ Use async views only for true async I/O (SSE, async HTTP clients). For standard 
 
 In development (`DEBUG=True`), the server enables asyncio debug mode which logs warnings when a callback blocks the event loop for more than 100ms.
 
-Type checkers will flag `async def get` as an LSP violation against the sync `View.get` base stub. Add `# ty: ignore[invalid-method-override]` on the async handler line — the dispatch layer handles sync and async uniformly at runtime.
+Type checkers will flag `async def get` as an LSP violation against the sync `View.get` base stub. Add `# ty: ignore[incompatible-method-override]` on the async handler line — the dispatch layer handles sync and async uniformly at runtime.
 
 ## ServerSentEventsView
 

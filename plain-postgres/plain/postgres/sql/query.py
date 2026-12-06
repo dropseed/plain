@@ -275,7 +275,7 @@ class Query(BaseExpression):
     # Follows the current select, so it can't be cached like an expression's,
     # and None ("not a single column") is an answer Subquery relies on.
     @property
-    def output_field(self) -> Field | None:  # ty: ignore[invalid-property-type-override]
+    def output_field(self) -> Field | None:  # ty: ignore[incompatible-property-override]
         if len(self.select) == 1:
             select = self.select[0]
             return getattr(select, "target", None) or select.field

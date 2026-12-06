@@ -241,7 +241,7 @@ def _say_each_thing_once(errors: list[CollectionError], *, layout: Layout) -> No
     taking_parameters = [
         e
         for e in written_wrongly
-        if e.error.tests.tests_taking_parameters  # ty: ignore[unresolved-attribute]
+        if e.error.tests.tests_taking_parameters  # ty: ignore[missing-attribute]
     ]
 
     for error in written_wrongly:

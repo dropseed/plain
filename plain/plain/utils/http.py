@@ -20,7 +20,7 @@ def urlencode(
     if isinstance(query, MultiValueDict):
         query = query.lists()
     elif hasattr(query, "items"):
-        query = query.items()  # ty: ignore[call-non-callable]
+        query = query.items()  # ty: ignore[not-callable]
     query_params = []
     for key, value in query:
         if value is None:

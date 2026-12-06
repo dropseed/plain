@@ -294,7 +294,7 @@ def test_fk_column_many_to_many_hop_is_still_refused():
         # The checker stops a hop earlier: a many-to-many is a manager at
         # class level, with no fields hanging off it.
         WidgetTag.query.select(
-            WidgetTag.widget.tags.id  # ty: ignore[unresolved-attribute]
+            WidgetTag.widget.tags.id  # ty: ignore[missing-attribute]
         )
 
 

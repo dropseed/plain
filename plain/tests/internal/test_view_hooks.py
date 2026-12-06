@@ -205,7 +205,8 @@ def test_falls_back_to_plain_text_when_templates_not_registered():
     assert response.headers["Content-Type"] == "text/plain; charset=utf-8"
     assert response.content == b"500 Internal Server Error"
     # 5xx still carries the original exception for downstream tooling.
-    assert response.exception.args == ("boom",)  # ty: ignore[unresolved-attribute]
+    assert isinstance(response.exception, RuntimeError)
+    assert response.exception.args == ("boom",)
 
 
 def test_log_exception_is_idempotent():

@@ -45,7 +45,7 @@ def _run_repl(interface: str | None) -> None:
     """Enriched interactive REPL: banner + SHELL_IMPORT via PYTHONSTARTUP."""
     if interface is None:
         try:
-            import IPython  # noqa: F401  # ty: ignore[unresolved-import]
+            import IPython  # noqa: F401  # ty: ignore[import-not-found]
 
             interface = "ipython"
         except ImportError:

@@ -186,7 +186,7 @@ class MultiValueDict(dict[str, list[Any]]):
         """Append an item to the internal list associated with key."""
         self.setlistdefault(key).append(value)
 
-    def items(self) -> Iterator[tuple[str, Any]]:  # ty: ignore[invalid-method-override]
+    def items(self) -> Iterator[tuple[str, Any]]:  # ty: ignore[incompatible-method-override]
         """
         Yield (key, value) pairs, where value is the last item in the list
         associated with the key.
@@ -198,7 +198,7 @@ class MultiValueDict(dict[str, list[Any]]):
         """Yield (key, list) pairs."""
         return iter(super().items())
 
-    def values(self) -> Iterator[Any]:  # ty: ignore[invalid-method-override]
+    def values(self) -> Iterator[Any]:  # ty: ignore[incompatible-method-override]
         """Yield the last value on every key list."""
         for key in self:
             yield self[key]

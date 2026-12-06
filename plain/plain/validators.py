@@ -579,7 +579,7 @@ class FileExtensionValidator:
 
 def get_available_image_extensions() -> list[str]:
     try:
-        from PIL import Image  # ty: ignore[unresolved-import]
+        from PIL import Image  # ty: ignore[import-not-found]
     except ImportError:
         return []
     else:

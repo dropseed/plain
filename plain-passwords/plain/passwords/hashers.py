@@ -1,6 +1,5 @@
 import base64
 import functools
-import hashlib
 import hmac
 import math
 import warnings
@@ -246,12 +245,12 @@ class PBKDF2PasswordHasher(BasePasswordHasher):
 
     algorithm = "pbkdf2_sha256"
     iterations = 720000
-    digest = hashlib.sha256
+    hash_name = "sha256"
 
     def encode(self, password: str, salt: str, iterations: int | None = None) -> str:
         self._check_encode_args(password, salt)
         iterations = iterations or self.iterations
-        hash = pbkdf2(password, salt, iterations, digest=self.digest)
+        hash = pbkdf2(password, salt, iterations, hash_name=self.hash_name)
         hash = base64.b64encode(hash).decode("ascii").strip()
         return "%s$%d$%s$%s" % (self.algorithm, iterations, salt, hash)  # noqa: UP031
 

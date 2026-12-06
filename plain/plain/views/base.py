@@ -163,7 +163,7 @@ class View[HandlerResult = Response]:
                     )
                     response = NotAllowedResponse(self._allowed_methods())
                 elif inspect.iscoroutinefunction(handler):
-                    return self._dispatch_handler_async(handler)  # ty: ignore[invalid-return-type]
+                    return self._dispatch_handler_async(handler)  # ty: ignore[invalid-explicit-return]
                 else:
                     response = self.convert_result_to_response(handler())
         except Exception as e:

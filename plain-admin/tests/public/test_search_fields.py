@@ -32,7 +32,7 @@ class FieldRefSearch(AdminModelListView):
     # which has no `username` -- the reference itself is ordinary.
     search_fields = (
         PinnedNavItem.view_slug,
-        PinnedNavItem.user.username,  # ty: ignore[unresolved-attribute]
+        PinnedNavItem.user.username,  # ty: ignore[missing-attribute]
     )
 
 
@@ -45,7 +45,7 @@ class LocalFieldRefSearch(AdminModelListView):
 class TraversedFieldRefSearch(AdminModelListView):
     model = PinnedNavItem
     title = "Traversed field ref search"
-    search_fields = (PinnedNavItem.user.username,)  # ty: ignore[unresolved-attribute]
+    search_fields = (PinnedNavItem.user.username,)  # ty: ignore[missing-attribute]
 
 
 def searched(
@@ -127,7 +127,7 @@ class PropertySearch(AdminModelListView):
     # A read-only property where the base declares an attribute: unsound to
     # the checker, and exactly the runtime path under test.
     @property
-    def search_fields(self) -> tuple[FieldRef, ...]:  # ty: ignore[invalid-property-type-override]
+    def search_fields(self) -> tuple[FieldRef, ...]:  # ty: ignore[incompatible-property-override]
         return (PinnedNavItem.view_slug,)
 
 
@@ -145,7 +145,7 @@ def test_an_instance_can_replace_search_fields() -> None:
     PinnedNavItem.query.create(user=other, view_slug="shared")
 
     view = LocalFieldRefSearch(request=build_request("GET", "/?search=matching"))
-    view.search_fields = (PinnedNavItem.user.username,)  # ty: ignore[unresolved-attribute]
+    view.search_fields = (PinnedNavItem.user.username,)  # ty: ignore[missing-attribute]
 
     assert view.get_search_fields() == ("user__username",)
     assert [p.id for p in view.search_queryset(PinnedNavItem.query.all())] == [

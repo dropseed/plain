@@ -109,7 +109,7 @@ def test_unknown_attribute_on_related_raises_attribute_error():
     """Traversal into a non-existent field on the related model fails loudly,
     not silently producing a wrong-shaped Q."""
     with raises(AttributeError):
-        _ = ChildCascade.parent.nonexistent_field  # ty: ignore[unresolved-attribute]
+        _ = ChildCascade.parent.nonexistent_field  # ty: ignore[missing-attribute]
 
 
 # ---------------------------------------------------------------------------
@@ -327,7 +327,7 @@ def test_related_field_named_like_a_condition_still_traverses():
 
 
 def test_m2m_traversal_through_a_foreign_key():
-    q = WidgetTag.widget.tags.name.equals(  # ty: ignore[unresolved-attribute]
+    q = WidgetTag.widget.tags.name.equals(  # ty: ignore[missing-attribute]
         "metal"
     )
     assert q.children == [("widget__tags__name", "metal")]
@@ -351,7 +351,7 @@ def test_where_filters_through_a_foreign_key_then_an_m2m():
     WidgetTag.query.create(widget=cog, tag=metal)
     WidgetTag.query.create(widget=knob, tag=plastic)
 
-    condition = WidgetTag.widget.tags.name.equals(  # ty: ignore[unresolved-attribute]
+    condition = WidgetTag.widget.tags.name.equals(  # ty: ignore[missing-attribute]
         "metal"
     )
     rows = list(WidgetTag.query.where(condition))

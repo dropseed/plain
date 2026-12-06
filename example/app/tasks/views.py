@@ -66,7 +66,7 @@ class TaskCreateView(AuthView, CreateView):
     def get_form_kwargs(self) -> dict[str, Any]:
         return {**super().get_form_kwargs(), "owner": self.user}
 
-    def form_valid(self, form: TaskForm) -> Any:  # ty: ignore[invalid-method-override]
+    def form_valid(self, form: TaskForm) -> Any:  # ty: ignore[incompatible-method-override]
         form.instance.owner = self.user
         return super().form_valid(form)
 

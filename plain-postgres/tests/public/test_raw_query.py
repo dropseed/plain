@@ -15,7 +15,7 @@ def test_raw_query():
     assert len(rows) == 3
     assert all(isinstance(r, IterationExample) for r in rows)
 
-    names = [r.name for r in rows]  # ty: ignore[unresolved-attribute]
+    names = [r.name for r in rows]  # ty: ignore[missing-attribute]
     assert names == ["Ford", "Honda", "Toyota"]
 
 
@@ -32,7 +32,7 @@ def test_raw_query_with_params():
         )
     )
     assert len(rows) == 2
-    assert all(r.name == "Toyota" for r in rows)  # ty: ignore[unresolved-attribute]
+    assert all(r.name == "Toyota" for r in rows)  # ty: ignore[missing-attribute]
 
     # List params (user-friendly — converted to tuple internally)
     rows = list(
@@ -41,4 +41,4 @@ def test_raw_query_with_params():
         )
     )
     assert len(rows) == 1
-    assert rows[0].name == "Honda"  # ty: ignore[unresolved-attribute]
+    assert rows[0].name == "Honda"  # ty: ignore[missing-attribute]

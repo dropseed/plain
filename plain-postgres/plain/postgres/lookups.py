@@ -172,7 +172,7 @@ class Lookup(Expression):
     # Expression caches its identity, but a lookup's must follow lhs and rhs,
     # which resolve_expression() reassigns on a copy.
     @property
-    def identity(self) -> tuple[type[Lookup], Any, Any]:  # ty: ignore[invalid-property-type-override]
+    def identity(self) -> tuple[type[Lookup], Any, Any]:  # ty: ignore[incompatible-property-override]
         return self.__class__, self.lhs, self.rhs
 
     def __eq__(self, other: object) -> bool:
@@ -451,7 +451,7 @@ class IntegerFieldOverflow:
                 raise self.underflow_exception
             if max_value is not None and rhs > max_value:
                 raise self.overflow_exception
-        return super().process_rhs(compiler, connection)  # ty: ignore[unresolved-attribute]
+        return super().process_rhs(compiler, connection)  # ty: ignore[missing-attribute]
 
 
 class IntegerFieldFloatRounding:
@@ -465,7 +465,7 @@ class IntegerFieldFloatRounding:
     def get_prep_lookup(self) -> Any:
         if isinstance(self.rhs, float):
             self.rhs = math.ceil(self.rhs)
-        return super().get_prep_lookup()  # ty: ignore[unresolved-attribute]
+        return super().get_prep_lookup()  # ty: ignore[missing-attribute]
 
 
 @IntegerField.register_lookup
