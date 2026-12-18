@@ -2,7 +2,7 @@
 import datetime
 
 from plain.jobs.scheduling import Schedule
-from plain.testing import raises
+from plain.testing import cases, raises
 
 
 def test_schedule():
@@ -105,6 +105,30 @@ def test_leap_day_schedule_finds_next_leap_year():
 def test_non_matching_schedule():
     with raises(ValueError, match="Schedule component should be between"):
         Schedule(hour=25)  # Invalid hour, used as example for handling
+
+
+@cases(
+    "70 * * * *",  # minute
+    "0 0-30 * * *",  # hour range end
+    "0 0 0 * *",  # day of month starts at 1
+    "0 0 * 13 *",  # month
+    "0 0 * * 9",  # day of week
+    "70/5 * * * *",  # step start
+)
+def test_out_of_range_cron_value_is_rejected(cron):
+    with raises(ValueError, match="Schedule component should be between"):
+        Schedule.from_cron(cron)
+
+
+def test_reversed_range_is_rejected():
+    with raises(ValueError, match="range start is after its end"):
+        Schedule.from_cron("0 10-5 * * *")
+
+
+@cases("0 0 * *", "0 0 * * * *", "@reboot")
+def test_wrong_number_of_cron_fields_is_rejected(cron):
+    with raises(ValueError, match="should have 5 fields"):
+        Schedule.from_cron(cron)
 
 
 def test_boundary_transition():

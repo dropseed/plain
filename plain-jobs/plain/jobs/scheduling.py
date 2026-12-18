@@ -68,12 +68,15 @@ class _ScheduleComponent:
         if str_conversions is None:
             str_conversions = {}
 
-        if isinstance(value, int):
-            if value < min_allowed or value > max_allowed:
+        def _check_bounds(number: int) -> int:
+            if number < min_allowed or number > max_allowed:
                 raise ValueError(
-                    f"Schedule component should be between {min_allowed} and {max_allowed}"
+                    f"Schedule component should be between {min_allowed} and {max_allowed}, not {number}"
                 )
-            return cls([value], raw=value)
+            return number
+
+        if isinstance(value, int):
+            return cls([_check_bounds(value)], raw=value)
 
         if not isinstance(value, str):
             raise TypeError("Schedule component should be an int or str")
@@ -97,7 +100,7 @@ class _ScheduleComponent:
 
         def _convert(value: str) -> int:
             result = str_conversions.get(value.upper(), value)
-            return int(result)
+            return _check_bounds(int(result))
 
         if "/" in value:
             # A step counts from the start of its range, not from zero:
@@ -113,8 +116,11 @@ class _ScheduleComponent:
             return cls(values.values[::step], raw=value)
 
         if "-" in value:
-            start, end = value.split("-")
-            return cls(list(range(_convert(start), _convert(end) + 1)), raw=value)
+            start_str, end_str = value.split("-")
+            start, end = _convert(start_str), _convert(end_str)
+            if start > end:
+                raise ValueError(f"Schedule range start is after its end: {value}")
+            return cls(list(range(start, end + 1)), raw=value)
 
         return cls([_convert(value)], raw=value)
 
@@ -187,7 +193,12 @@ class Schedule:
         elif cron == "@hourly":
             cron = "0 * * * *"
 
-        minute, hour, day_of_month, month, day_of_week = cron.split()
+        fields = cron.split()
+        if len(fields) != 5:
+            raise ValueError(
+                f"Cron schedule should have 5 fields, not {len(fields)}: {raw!r}"
+            )
+        minute, hour, day_of_month, month, day_of_week = fields
 
         return cls(
             minute=minute,
