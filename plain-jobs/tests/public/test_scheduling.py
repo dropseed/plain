@@ -219,6 +219,23 @@ def test_day_of_week_folds_seven_without_duplicates():
     )
 
 
+def test_step_counts_from_start_of_range():
+    # Fields that start at 1 step from 1, not from 0.
+    assert Schedule.from_cron("0 0 1 */3 *").month.values == [1, 4, 7, 10]
+    assert Schedule.from_cron("0 0 */2 * *").day_of_month.values[:3] == [1, 3, 5]
+    # A range steps from its own start.
+    assert Schedule.from_cron("5-59/15 * * * *").minute.values == [5, 20, 35, 50]
+    # A single start value steps to the end of the field.
+    assert Schedule.from_cron("5/15 * * * *").minute.values == [5, 20, 35, 50]
+    # A range with no multiple of the step still includes its start.
+    assert Schedule.from_cron("41-43/20 * * * *").minute.values == [41]
+
+
+def test_step_of_zero_is_rejected():
+    with raises(ValueError):
+        Schedule.from_cron("*/0 * * * *")
+
+
 def test_stepped_wildcard_day_is_unrestricted():
     # `*/1` contains a `*`, so cron treats it as unrestricted: the day-of-month
     # and day-of-week fields combine with AND, not OR. Without that, the 1,15

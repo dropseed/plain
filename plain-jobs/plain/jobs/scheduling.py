@@ -100,9 +100,17 @@ class _ScheduleComponent:
             return int(result)
 
         if "/" in value:
-            values, step = value.split("/")
-            values = cls.parse(values, min_allowed, max_allowed, str_conversions)
-            return cls([v for v in values.values if v % int(step) == 0], raw=value)
+            # A step counts from the start of its range, not from zero:
+            # `*/3` in months is 1,4,7,10 and `5-59/15` in minutes is 5,20,35,50.
+            # A single start value (`5/15`) runs to the end of the field.
+            base, step_str = value.split("/")
+            step = int(step_str)
+            if step < 1:
+                raise ValueError("Schedule step should be 1 or greater")
+            if base != "*" and "-" not in base:
+                base = f"{base}-{max_allowed}"
+            values = cls.parse(base, min_allowed, max_allowed, str_conversions)
+            return cls(values.values[::step], raw=value)
 
         if "-" in value:
             start, end = value.split("-")
