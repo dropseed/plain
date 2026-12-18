@@ -19,6 +19,7 @@ from plain.jobs.models import (
     rescue_stale_workers,
 )
 from plain.jobs.registry import jobs_registry, register_job
+from plain.jobs.scheduling import Schedule
 from plain.jobs.workers import Worker, future_finished_callback
 from plain.testing import override_settings, patch, raises
 from plain.utils import timezone
@@ -388,6 +389,24 @@ def test_deregister_heartbeat_deletes_row() -> None:
         worker.deregister_heartbeat()
 
         assert not WorkerHeartbeat.query.filter(worker_id=worker.worker_id).exists()
+
+
+def test_failing_schedule_does_not_block_other_scheduled_jobs() -> None:
+    with _worker() as w:
+        w.jobs_schedule = [
+            (_RecordingJob(), Schedule.from_cron("0 0 31 2 *")),  # Feb 31 never matches
+            (_PlainJob(), Schedule.from_cron("* * * * *")),
+        ]
+        w._jobs_schedule_checked_at = 0.0
+
+        w.maybe_schedule_jobs()
+
+        assert JobRequest.query.filter(
+            job_class=jobs_registry.get_job_class_name(_PlainJob)
+        ).exists()
+        # The pass completed, so it waits for the next window instead of
+        # retrying the broken schedule on every tick.
+        assert w._jobs_schedule_checked_at > 0
 
 
 def test_run_loop_returns_connection_each_tick() -> None:

@@ -508,7 +508,22 @@ class Worker:
             return
 
         for job, schedule in self.jobs_schedule:
-            next_start_at = schedule.next()
+            try:
+                next_start_at = schedule.next()
+            except Exception as e:
+                # A schedule that can't produce a next run (like Feb 31) is a
+                # configuration error that will fail the same way every pass.
+                # Skip it so the other scheduled jobs still run. Enqueue
+                # failures below still abort the pass so it retries next tick.
+                record_span_error(trace.get_current_span(), e)
+                logger.exception(
+                    "Failed to calculate next run for scheduled job",
+                    extra={
+                        "job_class": jobs_registry.get_job_class_name(job.__class__),
+                        "job_schedule": schedule,
+                    },
+                )
+                continue
 
             # Leverage the concurrency_key to group scheduled jobs
             # with the same start time
