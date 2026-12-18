@@ -95,6 +95,13 @@ def test_invalid_date_handling():
         s.next(datetime.datetime(2021, 1, 1))
 
 
+def test_leap_day_schedule_finds_next_leap_year():
+    s = Schedule.from_cron("0 0 29 2 *")
+    assert s.next(datetime.datetime(2028, 3, 1)) == datetime.datetime(2032, 2, 29)
+    # 2100 is not a leap year, so 2096 to 2104 is the longest gap.
+    assert s.next(datetime.datetime(2096, 3, 1)) == datetime.datetime(2104, 2, 29)
+
+
 def test_non_matching_schedule():
     with raises(ValueError, match="Schedule component should be between"):
         Schedule(hour=25)  # Invalid hour, used as example for handling

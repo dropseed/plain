@@ -216,9 +216,10 @@ class Schedule:
                 minute=self.minute.values[0],
             )
 
-        # If we don't find a value in the next 500 days,
-        # then the schedule is probably never going to match (i.e. Feb 31)
-        max_future = dt + datetime.timedelta(days=500)
+        # The longest gap between valid days is Feb 29, which can be 8 years
+        # apart (2096 to 2104). A cron schedule with no match in that window
+        # never matches (like Feb 31).
+        max_future = dt + datetime.timedelta(days=8 * 366)
 
         # Only combine the two day fields with OR when both are restricted.
         # This doesn't depend on the candidate day, so decide it once up front.
@@ -259,7 +260,7 @@ class Schedule:
                 dt = _go_to_next_day(dt)
 
             if dt > max_future:
-                raise ValueError("No valid schedule match found in the next 500 days")
+                raise ValueError("No valid schedule match found in the next 8 years")
 
 
 @register_job
