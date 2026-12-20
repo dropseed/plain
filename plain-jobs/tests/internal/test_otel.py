@@ -248,10 +248,10 @@ def _build_worker_for_loop_test(
     worker._job_results_checked_at = now
     worker._jobs_schedule_checked_at = now
     if stub_maintenance:
-        worker.maybe_heartbeat = lambda: None  # ty: ignore[invalid-assignment]
-        worker.maybe_log_stats = lambda: None  # ty: ignore[invalid-assignment]
-        worker.maybe_check_job_results = lambda: None  # ty: ignore[invalid-assignment]
-        worker.maybe_schedule_jobs = lambda: None  # ty: ignore[invalid-assignment]
+        worker.maybe_heartbeat = lambda: None
+        worker.maybe_log_stats = lambda: None
+        worker.maybe_check_job_results = lambda: None
+        worker.maybe_schedule_jobs = lambda: None
     return worker
 
 
@@ -265,7 +265,7 @@ def test_worker_loop_emits_consumer_span_when_maintenance_due() -> None:
     def shutdown_during_heartbeat() -> None:
         worker._is_shutting_down = True
 
-    worker.maybe_heartbeat = shutdown_during_heartbeat  # ty: ignore[invalid-assignment]
+    worker.maybe_heartbeat = shutdown_during_heartbeat
 
     with capture_spans() as otel_spans:
         worker._run_loop()
@@ -307,7 +307,7 @@ def test_worker_loop_records_error_when_maintenance_fails() -> None:
         worker._is_shutting_down = True
         raise RuntimeError("db transient")
 
-    worker.maybe_heartbeat = boom_then_shutdown  # ty: ignore[invalid-assignment]
+    worker.maybe_heartbeat = boom_then_shutdown
 
     with capture_spans() as otel_spans:
         # Must NOT raise — the loop catches and continues, just like in production.
@@ -372,7 +372,7 @@ def test_heartbeat_failure_emits_error_span_with_correlated_log() -> None:
     def boom() -> None:
         raise RuntimeError("db transient")
 
-    worker._refresh_heartbeat = boom  # ty: ignore[invalid-assignment]
+    worker._refresh_heartbeat = boom
 
     with (
         capture_spans() as otel_spans,

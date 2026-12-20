@@ -118,7 +118,7 @@ class Config(PackageConfig):
         # Mirrors Sentry SDK's own self-protection for `sentry_sdk.errors` and
         # `urllib3.connectionpool` in sentry_sdk/integrations/logging.py.
         try:
-            import sentry_sdk.integrations.logging as _sentry_log  # ty: ignore[unresolved-import]
+            import sentry_sdk.integrations.logging as _sentry_log  # ty: ignore[import-not-found]
         except ImportError:
             pass
         else:

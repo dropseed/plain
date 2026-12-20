@@ -296,7 +296,7 @@ class Meta:
             )
 
         try:
-            return self.fields_map[field_name]  # ty: ignore[invalid-return-type]
+            return self.fields_map[field_name]  # ty: ignore[invalid-explicit-return]
         except KeyError:
             raise FieldDoesNotExist(
                 f"{self.model} has no reverse relation named '{field_name}'"

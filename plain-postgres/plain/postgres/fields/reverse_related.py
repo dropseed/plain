@@ -185,7 +185,7 @@ class ForeignKeyRel(ForeignObjectRel):
         # ForeignObjectRel.__init__ for why this can't be a class-body
         # annotation). The rel is built by its field and never repointed at
         # another kind of field, which is the write ty can't rule out.
-        self.field: ForeignKeyField  # ty: ignore[invalid-mutable-override]
+        self.field: ForeignKeyField  # ty: ignore[incompatible-mutable-override]
         self.on_delete = on_delete
 
     @property
@@ -233,7 +233,7 @@ class ManyToManyRel(ForeignObjectRel):
         # Narrows self.field from RelatedField to ManyToManyField (see
         # ForeignObjectRel.__init__ for why this can't be a class-body
         # annotation, and ForeignKeyRel.__init__ for the ignore).
-        self.field: ManyToManyField  # ty: ignore[invalid-mutable-override]
+        self.field: ManyToManyField  # ty: ignore[incompatible-mutable-override]
 
         self.through_ref = through
         self.through_fields = through_fields

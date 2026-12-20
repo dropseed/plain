@@ -61,7 +61,7 @@ def register_template_filter(
     func: Callable[..., Any], name: str | None = None
 ) -> Callable[..., Any]:
     """Adds a filter to the Jinja environment."""
-    filter_name = name if name is not None else func.__name__  # ty: ignore[unresolved-attribute]
+    filter_name = name if name is not None else func.__name__  # ty: ignore[missing-attribute]
     environment.filters[filter_name] = func
     return func
 

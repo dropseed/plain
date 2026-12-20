@@ -68,9 +68,9 @@ def test_github_provider():
         # example app's model, which has neither `username` nor this
         # package's `oauth_connections` accessor — so the reads below are
         # correct at runtime and unresolvable at type time.
-        assert user.username == "userone"  # ty: ignore[unresolved-attribute]
+        assert user.username == "userone"  # ty: ignore[missing-attribute]
         assert user.email == "user@example.com"
-        connections = user.oauth_connections.query.all()  # ty: ignore[unresolved-attribute]
+        connections = user.oauth_connections.query.all()  # ty: ignore[missing-attribute]
         assert len(connections) == 1
         assert connections[0].provider_key == "github"
         assert connections[0].provider_user_id == "99"

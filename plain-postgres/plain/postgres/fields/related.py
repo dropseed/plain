@@ -307,7 +307,7 @@ class ForeignKeyField(ColumnField, RelatedField):
     # is always a ForeignKeyRel with a concrete on_delete action. Only
     # __init__ and __deepcopy__ assign it, both with a ForeignKeyRel, which
     # is the write ty can't rule out.
-    remote_field: ForeignKeyRel  # ty: ignore[invalid-mutable-override]
+    remote_field: ForeignKeyRel  # ty: ignore[incompatible-mutable-override]
 
     """
     Provide a many-to-one relation by adding a column to the local model
@@ -593,7 +593,7 @@ class ManyToManyField(RelatedField):
 
     # ManyToManyField uses ManyToManyRel which has through/through_fields
     # (see ForeignKeyField.remote_field for the ignore)
-    remote_field: ManyToManyRel  # ty: ignore[invalid-mutable-override]
+    remote_field: ManyToManyRel  # ty: ignore[incompatible-mutable-override]
 
     def __init__(
         self,

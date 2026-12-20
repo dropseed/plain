@@ -425,7 +425,7 @@ class SQLCompiler:
                 alias = f"col{col_idx}"
                 col_idx += 1
             ret.append((col, (sql, params), alias))
-        return ret, klass_info, annotations  # ty: ignore[invalid-return-type] (heterogeneous klass_info dict)
+        return ret, klass_info, annotations  # ty: ignore[invalid-explicit-return] (heterogeneous klass_info dict)
 
     def _order_by_pairs(self) -> Generator[tuple[OrderBy, bool]]:
         if not self.query.default_ordering or self.query.order_by:
@@ -1485,7 +1485,7 @@ class SQLInsertCompiler(SQLCompiler):
 
         return placeholder_rows, param_rows
 
-    def as_sql(  # ty: ignore[invalid-method-override]  # Returns list for internal iteration in execute_sql
+    def as_sql(  # ty: ignore[incompatible-method-override]  # Returns list for internal iteration in execute_sql
         self, with_limits: bool = True, with_col_aliases: bool = False
     ) -> list[SqlWithParams]:
         # We don't need quote_name_unless_alias() here, since these are all
@@ -1607,7 +1607,7 @@ class SQLInsertCompiler(SQLCompiler):
 
         return assignments, params
 
-    def execute_sql(  # ty: ignore[invalid-method-override]
+    def execute_sql(  # ty: ignore[incompatible-method-override]
         self, returning_fields: list | None = None
     ) -> list:
         assert self.query.model is not None, "INSERT execution requires a model"
@@ -1647,7 +1647,7 @@ class SQLWriteCompiler[Q: UpdateQuery | DeleteQuery](SQLCompiler):
         if inner.lock_mode and not inner.lock_of:
             inner.lock_of = ("self",)
 
-    def execute_sql(self, result_type: str) -> Any:  # ty: ignore[invalid-method-override]
+    def execute_sql(self, result_type: str) -> Any:  # ty: ignore[incompatible-method-override]
         # A write has a rowcount or a RETURNING set, never a result set to
         # shape, so SINGLE/MULTI have nothing to work with -- asking for one
         # gets a psycopg "didn't produce records" error several frames from

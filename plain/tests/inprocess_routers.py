@@ -45,7 +45,7 @@ class SetsViewValueView(View):
 
 
 class AsyncSetsViewValueView(View):
-    async def get(self) -> Response:  # ty: ignore[invalid-method-override]
+    async def get(self) -> Response:  # ty: ignore[incompatible-method-override]
         view_value.set("set by the async view")
         return _view_value_stream()
 
@@ -87,19 +87,19 @@ class CallerValueStreamView(View):
 
 
 class AsyncView(View):
-    async def get(self) -> Response:  # ty: ignore[invalid-method-override]
+    async def get(self) -> Response:  # ty: ignore[incompatible-method-override]
         return Response("from an async view")
 
 
 class AsyncCallerValueView(View):
     """Answers with what the caller's context holds when an async view runs."""
 
-    async def get(self) -> Response:  # ty: ignore[invalid-method-override]
+    async def get(self) -> Response:  # ty: ignore[incompatible-method-override]
         return Response(caller_value.get())
 
 
 class AsyncRaisingView(View):
-    async def get(self) -> Response:  # ty: ignore[invalid-method-override]
+    async def get(self) -> Response:  # ty: ignore[incompatible-method-override]
         raise RuntimeError("async view boom")
 
 

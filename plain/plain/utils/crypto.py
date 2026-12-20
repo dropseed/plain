@@ -5,8 +5,6 @@ Plain's standard crypto functions and utilities.
 import hashlib
 import hmac
 import secrets
-from collections.abc import Callable
-from typing import Any
 
 from plain.runtime import settings
 from plain.utils.encoding import force_bytes
@@ -73,12 +71,10 @@ def pbkdf2(
     salt: str | bytes,
     iterations: int,
     dklen: int = 0,
-    digest: Callable[[], Any] | None = None,
+    hash_name: str = "sha256",
 ) -> bytes:
     """Return the hash of password using pbkdf2."""
-    if digest is None:
-        digest = hashlib.sha256
     dklen_value: int | None = dklen if dklen else None
     password = force_bytes(password)
     salt = force_bytes(salt)
-    return hashlib.pbkdf2_hmac(digest().name, password, salt, iterations, dklen_value)
+    return hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen_value)

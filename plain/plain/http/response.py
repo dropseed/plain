@@ -440,7 +440,7 @@ class Response:
             content = b"".join(self.make_bytes(chunk) for chunk in value)
             if hasattr(value, "close") and callable(getattr(value, "close")):
                 try:
-                    value.close()  # ty: ignore[call-non-callable]
+                    value.close()  # ty: ignore[not-callable]
                 except Exception:
                     pass
         elif value is None:

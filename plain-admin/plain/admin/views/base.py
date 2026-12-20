@@ -30,7 +30,7 @@ class AdminView(AuthView, TemplateView):
     # Always a user once `check_auth` passes -- admin_required rejects anonymous
     # requests before any handler runs. Narrowing a writable attribute is
     # unsound to the checker, which is the cost of not re-checking everywhere.
-    user: User  # ty: ignore[invalid-mutable-override]
+    user: User  # ty: ignore[incompatible-mutable-override]
 
     # True for framework-provided views (index, search, settings, etc.)
     # Available for use in ADMIN_HAS_PERMISSION to make per-view decisions.

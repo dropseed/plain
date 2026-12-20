@@ -701,7 +701,7 @@ class ModelState:
                     )
 
         def flatten_bases(model: type[postgres.Model]) -> list[type[postgres.Model]]:
-            return list(model.__bases__)  # ty: ignore[invalid-return-type] (__bases__ widens to list[type])
+            return list(model.__bases__)  # ty: ignore[invalid-explicit-return] (__bases__ widens to list[type])
 
         # We can't rely on __mro__ directly because we only want to flatten
         # abstract models and not the whole tree. However by recursing on

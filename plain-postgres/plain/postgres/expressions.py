@@ -1144,7 +1144,7 @@ class Value(Expression):
             else:
                 val = output_field.get_db_prep_value(val, connection=connection)
             if hasattr(output_field, "get_placeholder"):
-                return output_field.get_placeholder(val, compiler, connection), [val]  # ty: ignore[call-non-callable]
+                return output_field.get_placeholder(val, compiler, connection), [val]  # ty: ignore[not-callable]
         if val is None:
             return "NULL", []
         return "%s", [val]

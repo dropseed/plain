@@ -58,6 +58,7 @@ class Article(postgres.Model):
   pointing at the app's `User`), not a typing compromise. `Related` comes from
   the annotation, so import it under `TYPE_CHECKING` when importing it for real
   would be the cycle you were avoiding:
+
     ```python
     if TYPE_CHECKING:
         from app.users.models import User
@@ -67,6 +68,7 @@ class Article(postgres.Model):
         "self", on_delete=postgres.CASCADE, allow_null=True, default=None
     )
     ```
+
     Annotating the field with the related model itself (`user: User = ...`) names a
     model instance rather than a field: class access becomes a `User`,
     `Model.user.id` is an `int`, and the condition methods disappear.
@@ -75,6 +77,7 @@ class Article(postgres.Model):
     related model. It wants positive evidence, so an unannotated field, a
     `ClassVar[...]` one, or a spelling it can't read stays quiet: a clean run
     means "nothing found", not "nothing to find".
+
 - **Encrypted fields** are annotated `EncryptedField[T]` (imported from
   `plain.postgres` alongside `Field`), not `Field[T]`. It's a `Field[T]`
   subclass, so the constructor is typed identically, but it also carries the

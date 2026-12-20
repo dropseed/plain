@@ -99,7 +99,7 @@ class MigrationExecutor:
                 ):
                     continue
                 raise refusal
-        return plan  # ty: ignore[invalid-return-type] (graph.nodes may hold dummy None, never reached here)
+        return plan  # ty: ignore[invalid-explicit-return] (graph.nodes may hold dummy None, never reached here)
 
     def _create_project_state(
         self, with_applied_migrations: bool = False

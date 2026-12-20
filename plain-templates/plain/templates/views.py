@@ -204,7 +204,7 @@ class CreateView(FormView):
 
     def form_valid(self, form: BaseForm) -> Response:
         """If the form is valid, create the associated model."""
-        self.object = form.create()  # ty: ignore[unresolved-attribute]
+        self.object = form.create()  # ty: ignore[missing-attribute]
         return super().form_valid(form)
 
 
@@ -268,7 +268,7 @@ class UpdateView(DetailView, FormView):
 
     def form_valid(self, form: BaseForm) -> Response:
         """If the form is valid, update the associated model."""
-        self.object = form.update()  # ty: ignore[unresolved-attribute]
+        self.object = form.update()  # ty: ignore[missing-attribute]
         return super().form_valid(form)
 
     def get_form_kwargs(self) -> dict[str, Any]:

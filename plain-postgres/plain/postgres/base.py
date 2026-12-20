@@ -1352,4 +1352,4 @@ def model_unpickle(model_id: tuple[str, str] | type[Model]) -> Model:
 
 
 # Pickle protocol marker - functions don't normally have this attribute
-model_unpickle.__safe_for_unpickle__ = True  # ty: ignore[unresolved-attribute]
+model_unpickle.__safe_for_unpickle__ = True  # ty: ignore[missing-attribute]

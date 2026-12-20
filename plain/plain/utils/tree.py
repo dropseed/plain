@@ -49,7 +49,7 @@ class Node:
         """
         obj = Node(children, connector or cls.default, negated)
         obj.__class__ = cls
-        return obj  # ty: ignore[invalid-return-type]
+        return obj  # ty: ignore[invalid-explicit-return]
 
     def __str__(self) -> str:
         template = "(NOT (%s: %s))" if self.negated else "(%s: %s)"

@@ -578,7 +578,7 @@ class QueryDict(MultiValueDict):
         self._mutable = mutable
 
     @classmethod
-    def fromkeys(  # ty: ignore[invalid-method-override]
+    def fromkeys(  # ty: ignore[incompatible-method-override]
         cls,
         iterable: Any,
         value: str = "",
@@ -620,7 +620,7 @@ class QueryDict(MultiValueDict):
         self._assert_mutable()
         super().__delitem__(key)
 
-    def __getitem__(self, key: str) -> str:  # ty: ignore[invalid-method-override]
+    def __getitem__(self, key: str) -> str:  # ty: ignore[incompatible-method-override]
         """
         Return the last data value for this key as a string.
         QueryDict values are always strings.
@@ -674,7 +674,7 @@ class QueryDict(MultiValueDict):
     @overload
     def get(self, key: str, default: _T) -> str | _T: ...
 
-    def get(self, key: str, default: Any = None) -> str | Any:  # ty: ignore[invalid-method-override]
+    def get(self, key: str, default: Any = None) -> str | Any:  # ty: ignore[incompatible-method-override]
         """
         Return the last data value for the passed key. If key doesn't exist
         or value is an empty list, return `default`.
@@ -698,7 +698,7 @@ class QueryDict(MultiValueDict):
     @overload
     def pop(self, key: str, default: _T) -> str | _T: ...
 
-    def pop(self, key: str, *args: Any) -> str | Any:  # ty: ignore[invalid-method-override]
+    def pop(self, key: str, *args: Any) -> str | Any:  # ty: ignore[incompatible-method-override]
         """
         Remove and return a value for the key.
 

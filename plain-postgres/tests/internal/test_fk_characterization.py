@@ -84,7 +84,7 @@ def test_id_attribute_read():
     parent = DeleteParent.query.create(name="P")
     child = ChildCascade.query.get(id=ChildCascade.query.create(parent=parent).id)
     with raises(AttributeError, match="parent_id"):
-        _ = child.parent_id  # ty: ignore[unresolved-attribute]
+        _ = child.parent_id  # ty: ignore[missing-attribute]
     assert child.parent.id == parent.id
 
 
@@ -107,7 +107,7 @@ def test_id_attribute_write():
     p1 = DeleteParent.query.create(name="P1")
     p2 = DeleteParent.query.create(name="P2")
     child = ChildCascade.query.create(parent=p1)
-    child.parent_id = p2.id  # ty: ignore[unresolved-attribute]
+    child.parent_id = p2.id  # ty: ignore[missing-attribute]
     child.update()
     assert ChildCascade.query.get(id=child.id).parent == p1  # unchanged!
 

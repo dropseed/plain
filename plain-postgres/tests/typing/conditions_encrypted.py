@@ -2,7 +2,7 @@
 
 `EncryptedField` declares the blocked methods under `TYPE_CHECKING` with
 `Never` parameters, so every call site is rejected; `_build_q` is the runtime
-half. The class-wide `ty: ignore[invalid-method-override]` on those
+half. The class-wide `ty: ignore[incompatible-method-override]` on those
 declarations would otherwise hide a block that quietly stopped blocking --
 these markers are what notice.
 

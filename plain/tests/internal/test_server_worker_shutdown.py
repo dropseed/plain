@@ -46,7 +46,7 @@ def test_signal_exit_mid_iteration_shuts_down_cleanly() -> None:
     # so closing the servers there means the rest of that tick's body runs
     # against already-closed servers — exactly what a SIGTERM landing
     # mid-iteration produces.
-    worker.notify = worker._signal_exit  # ty: ignore[invalid-assignment]
+    worker.notify = worker._signal_exit
 
     # run() installs process-level handlers for these; restore them so the
     # test doesn't leak signal state into the rest of the suite.
@@ -94,7 +94,7 @@ def test_drain_notifies_heartbeat_and_completes_requests() -> None:
         nonlocal notifies
         notifies += 1
 
-    worker.notify = notify  # ty: ignore[invalid-assignment]
+    worker.notify = notify
 
     completed, _ = _drain(worker, task_seconds=1.5)
 
@@ -112,7 +112,7 @@ def test_stalled_pool_drain_skips_heartbeat() -> None:
         nonlocal notifies
         notifies += 1
 
-    worker.notify = notify  # ty: ignore[invalid-assignment]
+    worker.notify = notify
     # The stalled-thread-pool exit sets this so the arbiter still sees a
     # stale heartbeat and replaces the worker.
     worker._notify_during_drain = False
@@ -128,7 +128,7 @@ def test_no_kill_deadline_keeps_full_graceful_window() -> None:
     # follower (only _stop publishes a kill deadline), so the drain keeps
     # the full graceful window.
     worker = make_worker()
-    worker.notify = lambda: None  # ty: ignore[invalid-assignment]
+    worker.notify = lambda: None
 
     completed, _ = _drain(worker, task_seconds=0.3)
 
@@ -141,7 +141,7 @@ def test_short_graceful_timeout_still_drains() -> None:
     from plain.runtime import settings
 
     worker = make_worker(heartbeat=StubHeartbeat(deadline=time.monotonic() + 2))
-    worker.notify = lambda: None  # ty: ignore[invalid-assignment]
+    worker.notify = lambda: None
 
     original = settings.SERVER_GRACEFUL_TIMEOUT
     settings.SERVER_GRACEFUL_TIMEOUT = 2
@@ -157,7 +157,7 @@ def test_imminent_kill_deadline_cancels_drain() -> None:
     # The arbiter's published SIGKILL time is already due: the drain must
     # cancel immediately rather than waiting a fresh full window.
     worker = make_worker(heartbeat=StubHeartbeat(deadline=time.monotonic()))
-    worker.notify = lambda: None  # ty: ignore[invalid-assignment]
+    worker.notify = lambda: None
 
     completed, elapsed = _drain(worker, task_seconds=30)
 
@@ -172,7 +172,7 @@ def test_kill_deadline_published_mid_drain_caps_it() -> None:
     async def scenario() -> float:
         heartbeat = StubHeartbeat()
         worker = make_worker(heartbeat=heartbeat)
-        worker.notify = lambda: None  # ty: ignore[invalid-assignment]
+        worker.notify = lambda: None
 
         task = asyncio.create_task(asyncio.sleep(30))
         worker._connection_tasks.add(task)

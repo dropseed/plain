@@ -22,7 +22,7 @@ __all__ = ["PageView"]
 class PageViewMixin:
     @cached_property
     def page(self) -> Page:
-        url_name = self.request.resolver_match.url_name  # ty: ignore[unresolved-attribute]
+        url_name = self.request.resolver_match.url_name  # ty: ignore[missing-attribute]
 
         try:
             return pages_registry.get_page_from_name(url_name)
@@ -30,7 +30,7 @@ class PageViewMixin:
             raise NotFoundError404()
 
     def get_template_context(self) -> dict[str, Any]:
-        context = super().get_template_context()  # ty: ignore[unresolved-attribute]
+        context = super().get_template_context()  # ty: ignore[missing-attribute]
         context["page"] = self.page
         self.page.set_template_context(context)  # Pass the standard context through
         return context

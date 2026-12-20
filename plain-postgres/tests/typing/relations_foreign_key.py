@@ -59,18 +59,18 @@ def must_accept_lookup_path_on_a_traversed_field() -> None:
 def must_reject_a_condition_on_the_relation_itself() -> None:
     # The spelling that works is `parent.id.equals(...)`; a `.equals` on the
     # relation would have to mean something the lookup language cannot say.
-    ChildCascade.parent.equals(1)  # ty: ignore[unresolved-attribute]
+    ChildCascade.parent.equals(1)  # ty: ignore[missing-attribute]
 
 
 def must_reject_a_descriptor_attribute_on_the_relation() -> None:
     # `RelatedObjectDoesNotExist` still lives on the runtime descriptor, but
     # class access is typed as the related model. Catch `DeleteParent.
     # DoesNotExist` (or AttributeError) instead.
-    _ = ChildCascade.parent.RelatedObjectDoesNotExist  # ty: ignore[unresolved-attribute]
+    _ = ChildCascade.parent.RelatedObjectDoesNotExist  # ty: ignore[missing-attribute]
 
 
 def must_reject_an_unknown_related_field() -> None:
-    _ = ChildCascade.parent.nonexistent_field  # ty: ignore[unresolved-attribute]
+    _ = ChildCascade.parent.nonexistent_field  # ty: ignore[missing-attribute]
 
 
 def must_reject_traversal_through_a_many_to_many() -> None:
@@ -78,4 +78,4 @@ def must_reject_traversal_through_a_many_to_many() -> None:
     # which exposes the manager API rather than Tag's fields -- typing it
     # would mean claiming `Widget.tags` itself yields `type[Tag]`, which is
     # false. Runtime half: tests/public/test_typed_where_fk.py.
-    WidgetTag.widget.tags.name.equals("metal")  # ty: ignore[unresolved-attribute]
+    WidgetTag.widget.tags.name.equals("metal")  # ty: ignore[missing-attribute]

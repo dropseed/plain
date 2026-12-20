@@ -29,7 +29,7 @@ class TaskForm(ModelForm):
     def __init__(self, *, owner: User, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         # FK auto-builds as ModelChoiceField with an unscoped queryset — narrow it.
-        self.fields["project"].queryset = Project.query.filter(owner=owner)  # ty: ignore[unresolved-attribute]
+        self.fields["project"].queryset = Project.query.filter(owner=owner)  # ty: ignore[missing-attribute]
         # M2M doesn't auto-build (modelfield_to_formfield returns None for non-ColumnField),
         # so construct the field by hand. Meta.fields still lists "tags" so save_m2m runs.
         self.fields["tags"] = ModelMultipleChoiceField(

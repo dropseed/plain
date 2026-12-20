@@ -71,7 +71,7 @@ SPECIFIERS = {
     # __dataclass_transform__ is the PEP 681 runtime dunder the decorator
     # sets; ty doesn't model it statically.
     f.__name__: f
-    for f in ModelBase.__dataclass_transform__["field_specifiers"]  # ty: ignore[unresolved-attribute]
+    for f in ModelBase.__dataclass_transform__["field_specifiers"]  # ty: ignore[missing-attribute]
 }
 
 
@@ -270,7 +270,7 @@ def test_field_specifiers_match_the_stub_and_the_mixin() -> None:
     specifiers = set(SPECIFIERS)
     mixin_specifiers = {
         f.__name__
-        for f in ModelMixin.__dataclass_transform__["field_specifiers"]  # ty: ignore[unresolved-attribute]
+        for f in ModelMixin.__dataclass_transform__["field_specifiers"]  # ty: ignore[missing-attribute]
     }
     stub_constructors = set(STUB_CONSTRUCTORS)
     exported = {name for name in types.__all__ if name.endswith("Field")}

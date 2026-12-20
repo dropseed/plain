@@ -45,7 +45,7 @@ class CtxVarRoundTripMiddleware(HttpMiddleware):
 class AsyncAwaitView(View):
     """Async view that yields to the event loop so the executor hop splits."""
 
-    async def get(self) -> Response:  # ty: ignore[invalid-method-override]
+    async def get(self) -> Response:  # ty: ignore[incompatible-method-override]
         await asyncio.sleep(0)
         return Response("ok")
 
@@ -72,7 +72,7 @@ class SyncSpanRouter(Router):
 class AsyncSpanEmittingView(View):
     """Async view that emits a child span across the asyncio task hop."""
 
-    async def get(self) -> Response:  # ty: ignore[invalid-method-override]
+    async def get(self) -> Response:  # ty: ignore[incompatible-method-override]
         tracer = trace.get_tracer("plain.tests")
         with tracer.start_as_current_span("view-child-span"):
             await asyncio.sleep(0)

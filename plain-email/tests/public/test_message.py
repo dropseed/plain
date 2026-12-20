@@ -116,7 +116,7 @@ def test_html_alternative_produces_multipart_alternative():
     assert msg.is_multipart()
     assert msg.get_content_subtype() == "alternative"
     payload_types = {
-        part.get_content_type()  # ty: ignore[unresolved-attribute]
+        part.get_content_type()  # ty: ignore[missing-union-attribute]
         for part in msg.get_payload()
     }
     assert payload_types == {"text/plain", "text/html"}

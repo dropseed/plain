@@ -152,7 +152,7 @@ class TestModuleLoader(importlib.machinery.SourceFileLoader):
             path, refused_import_name=layout.refused_import_name
         )
 
-    def source_to_code(self, data: bytes, path: str) -> types.CodeType:  # ty: ignore[invalid-method-override]
+    def source_to_code(self, data: bytes, path: str) -> types.CodeType:  # ty: ignore[incompatible-method-override]
         source = importlib.util.decode_source(data)
         tree = ast.parse(source, filename=path)
 

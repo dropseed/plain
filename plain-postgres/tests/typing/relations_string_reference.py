@@ -91,7 +91,7 @@ def must_reject_the_wrong_model_for_a_string_referenced_foreign_key(
 
 def must_reject_a_condition_on_the_relation_itself() -> None:
     # Same as the class-referenced case: `owner.id.equals(...)` is the spelling.
-    StringRefSource.owner.equals(1)  # ty: ignore[unresolved-attribute]
+    StringRefSource.owner.equals(1)  # ty: ignore[missing-attribute]
 
 
 class ValueAnnotatedSource(Model):
@@ -125,9 +125,9 @@ class ValueAnnotatedSource(Model):
 def must_reject_traversal_through_a_value_annotated_foreign_key() -> None:
     # `ValueAnnotatedSource.owner` is a `StringRefTarget`, not `type[...]`, so
     # the related field is an instance-level value with no conditions on it.
-    ValueAnnotatedSource.owner.email.equals("a@b.com")  # ty: ignore[unresolved-attribute]
+    ValueAnnotatedSource.owner.email.equals("a@b.com")  # ty: ignore[missing-attribute]
 
 
 def must_reject_a_key_condition_through_a_value_annotated_foreign_key() -> None:
     # `.id` resolves -- as a plain `int`, which has no `equals`.
-    ValueAnnotatedSource.owner.id.equals(1)  # ty: ignore[unresolved-attribute]
+    ValueAnnotatedSource.owner.id.equals(1)  # ty: ignore[missing-attribute]

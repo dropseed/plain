@@ -42,11 +42,11 @@ class ChoicesMeta(enum.EnumMeta):
             member._label_ = label
         return enum.unique(cls)
 
-    def __contains__(cls, member: object) -> bool:  # ty: ignore[invalid-method-override]
-        if not isinstance(member, enum.Enum):
+    def __contains__(cls, value: object) -> bool:
+        if not isinstance(value, enum.Enum):
             # Allow non-enums to match against member values.
-            return any(x.value == member for x in cls)  # ty: ignore[unresolved-attribute]
-        return super().__contains__(member)
+            return any(x.value == value for x in cls)  # ty: ignore[missing-attribute]
+        return super().__contains__(value)
 
     @property
     def names(cls: type[TextChoices]) -> list[str]:

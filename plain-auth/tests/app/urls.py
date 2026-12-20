@@ -58,7 +58,7 @@ class WhoView(AuthView):
 
     def get(self):
         # login_required guarantees an authenticated user here.
-        return Response(self.user.username)  # ty: ignore[unresolved-attribute]
+        return Response(self.user.username)  # ty: ignore[missing-attribute]
 
 
 class ProtectedView(AuthView):
