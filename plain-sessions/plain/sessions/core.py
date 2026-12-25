@@ -48,12 +48,9 @@ class SessionStore(MutableMapping):
         return len(self._session)
 
     def clear(self) -> None:
-        # To avoid unnecessary persistent storage accesses, we set up the
-        # internals directly (loading data wastes time, since we are going to
-        # set it to an empty dict anyway).
+        # Loaded first, since flush() and cycle_key() need the row's ID
+        self._get_session_data()
         self._session_cache = {}
-        self._session_instance = None
-        self.accessed = True
         self.modified = True
 
     def is_empty(self) -> bool:
@@ -128,14 +125,12 @@ class SessionStore(MutableMapping):
         Remove the current session data from the database and regenerate the
         key.
         """
+        # Found by ID, since another request may have changed the key
+        instance = self.model_instance
         self.clear()
-        key = self.session_key
-        if key is not None:
-            try:
-                model = self._model
-                model.query.where(model.session_key.equals(key)).get().delete()
-            except self._model.DoesNotExist:
-                pass
+        if instance is not None:
+            model = self._model
+            model.query.where(model.id.equals(instance.id)).delete()
         self.session_key = None
         self._session_instance = None
 
@@ -147,15 +142,16 @@ class SessionStore(MutableMapping):
         this request loaded it. Call create() to start a new session with the
         same data.
         """
-        self._get_session_data()
-        if self.session_key is None:
+        instance = self.model_instance
+        if instance is None:
             self.create()
             return True
 
         model = self._model
         new_key = self._get_new_session_key()
+        # Found by ID, since another request may have changed the key
         updated = (
-            model.query.where(model.session_key.equals(self.session_key))
+            model.query.where(model.id.equals(instance.id))
             .returning()
             .update(session_key=new_key)
         )

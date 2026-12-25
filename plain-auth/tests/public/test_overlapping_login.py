@@ -18,21 +18,88 @@ def build_session_request(session_key):
     return request, session
 
 
-def test_login_works_when_the_anonymous_session_was_already_replaced() -> None:
+def change_username(user, username):
+    User.query.filter(id=user.id).update(username=username)
+    return User.query.get(user.id)
+
+
+def start_session(**data):
+    session = SessionStore()
+    session.update(data)
+    session.save()
+    return session.session_key
+
+
+def test_double_clicked_login_works_and_keeps_the_session_data() -> None:
     user = User.query.create(username="ada")
-    anonymous = SessionStore()
-    anonymous["cart"] = "1 book"
-    anonymous.save()
-    # A double-clicked login: both requests start with the same session
-    first_request, first = build_session_request(anonymous.session_key)
-    second_request, second = build_session_request(anonymous.session_key)
+    session_key = start_session(cart="1 book")
+    first_request, _ = build_session_request(session_key)
+    second_request, second = build_session_request(session_key)
 
     login(first_request, user)
     login(second_request, user)
 
-    for session in (first, second):
-        assert session.save() is True
-        assert SessionStore(session.session_key)["cart"] == "1 book"
+    # The browser shows the second response
+    assert second.save() is True
+    [session] = Session.query.all()
+    assert session.session_key == second.session_key
+    assert session.session_data["cart"] == "1 book"
+    assert session.session_data["_auth_user_id"] == user.id
+
+
+def test_login_works_when_the_same_users_session_was_just_ended() -> None:
+    user = User.query.create(username="ada")
+    request, session = build_session_request(start_session())
+    login(request, user)
+    session.save()
+    slow_request, slow = build_session_request(session.session_key)
+
+    session.flush()
+    login(slow_request, user)
+
+    assert slow.save() is True
+    assert SessionStore(slow.session_key)["_auth_user_id"] == user.id
+
+
+def test_double_clicked_password_change_stays_logged_in() -> None:
+    user = User.query.create(username="ada")
+    with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
+        request, session = build_session_request(start_session())
+        login(request, user)
+        session.save()
+        first_request, first = build_session_request(session.session_key)
+        second_request, second = build_session_request(session.session_key)
+        assert get_request_user(first_request) == get_request_user(second_request)
+
+        # Each one hashes the password with its own salt
+        user = change_username(user, "hash 1")
+        update_session_auth_hash(first_request, user)
+        first.save()
+        user = change_username(user, "hash 2")
+        update_session_auth_hash(second_request, user)
+        second.save()
+
+        next_request, _ = build_session_request(second.session_key)
+        assert get_request_user(next_request) == user
+
+
+def test_requests_sent_together_stay_logged_in_when_the_secret_key_changes() -> None:
+    user = User.query.create(username="ada")
+    with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
+        request, session = build_session_request(start_session())
+        login(request, user)
+        session.save()
+
+        with override_settings(SECRET_KEY="new", SECRET_KEY_FALLBACKS=["test"]):
+            for _ in range(2):
+                request, same_session = build_session_request(session.session_key)
+                assert get_request_user(request) == user
+                assert same_session.save() is True
+
+        # Signed with the new key, so the old one can be removed
+        with override_settings(SECRET_KEY="new", SECRET_KEY_FALLBACKS=[]):
+            request, _ = build_session_request(session.session_key)
+            assert get_request_user(request) == user
 
 
 def test_password_change_does_not_undo_a_logout() -> None:

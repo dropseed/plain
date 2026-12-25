@@ -40,9 +40,8 @@ def test_flushing_a_saved_session_deletes_the_row() -> None:
         store.flush()
 
     sql = queries.sql_statements()
-    assert len(sql) == 2
-    assert sql[0].startswith("SELECT")
-    assert sql[1].startswith('DELETE FROM "plainsessions_session"')
+    assert len(sql) == 1
+    assert sql[0].startswith('DELETE FROM "plainsessions_session"')
 
     assert store.session_key is None
     assert store.is_empty()

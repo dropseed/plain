@@ -114,3 +114,30 @@ def test_cycling_the_key_of_a_new_session_creates_it():
     assert store.cycle_key() is True
 
     assert Session.query.get().session_data == {"value": "blue"}
+
+
+def test_flushing_ends_a_session_whose_key_another_request_changed():
+    store = SessionStore()
+    store["value"] = "blue"
+    store.save()
+    logout = SessionStore(store.session_key)
+    assert logout["value"] == "blue"
+
+    store.cycle_key()
+    logout.flush()
+
+    assert Session.query.count() == 0
+    assert store.save() is False
+
+
+def test_flushing_a_cleared_session_deletes_the_row():
+    store = SessionStore()
+    store["value"] = "blue"
+    store.save()
+
+    # Cleared before anything has been read from it
+    unread_store = SessionStore(store.session_key)
+    unread_store.clear()
+    unread_store.flush()
+
+    assert Session.query.count() == 0
