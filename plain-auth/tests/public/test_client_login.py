@@ -81,8 +81,8 @@ def test_a_first_login_writes_no_session_it_then_replaces() -> None:
 
     # The session is made under the key the login gives it, and saved with
     # the user in it. No earlier session is written first and then removed.
-    assert writes_to_the_session_table(queries) == ["INSERT", "INSERT"]
-    assert len(queries.sql_statements()) == 7
+    assert writes_to_the_session_table(queries) == ["INSERT", "UPDATE"]
+    assert len(queries.sql_statements()) == 5
 
 
 def test_a_login_by_a_client_that_has_a_session_changes_its_key() -> None:
@@ -94,7 +94,7 @@ def test_a_login_by_a_client_that_has_a_session_changes_its_key() -> None:
         login_client(client, user)
 
     # Under a new key, with the old one removed, and saved.
-    assert writes_to_the_session_table(queries) == ["INSERT", "DELETE", "INSERT"]
+    assert writes_to_the_session_table(queries) == ["INSERT", "DELETE", "UPDATE"]
 
 
 def test_logging_out_a_client_that_never_logged_in_writes_nothing() -> None:

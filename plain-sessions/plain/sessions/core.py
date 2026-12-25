@@ -166,25 +166,32 @@ class SessionStore(MutableMapping):
             )
         self.modified = True
 
-    def save(self) -> None:
+    def save(self) -> bool:
         """
-        Save the current session data to the database using upsert.
+        Save the current session data to the database.
+
+        Returns False, without saving, if the session was ended after this
+        request loaded it. Creating the row again would undo a logout that
+        happened in another request.
         """
         data = self._get_session_data(no_load=False)
 
-        with transaction.atomic():
-            if self.session_key is None:
-                self.session_key = self._get_new_session_key()
+        if self.session_key is None:
+            self.create()
+            return True
 
-            self._session_instance, created = self._model.query.upsert(
-                session_key=self.session_key,
-                defaults={
-                    "session_data": data,
-                    "expires_at": timezone.now()
-                    + timedelta(seconds=settings.SESSION_COOKIE_AGE),
-                },
-                unique_fields=[self._model.session_key],
+        model = self._model
+        updated = (
+            model.query.where(model.session_key.equals(self.session_key))
+            .returning()
+            .update(
+                session_data=data,
+                expires_at=timezone.now()
+                + timedelta(seconds=settings.SESSION_COOKIE_AGE),
             )
+        )
+        if not updated:
+            return False
 
-        if created:
-            self.modified = True
+        self._session_instance = updated[0]
+        return True

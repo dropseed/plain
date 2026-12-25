@@ -61,8 +61,9 @@ class SessionMiddleware(HttpMiddleware):
                     expires = http_date(expires_time)
                 # Save the session data and refresh the client cookie.
                 # Skip session save for 5xx responses.
-                if response.status_code < 500:
-                    session.save()
+                # If the session was ended by another request while this one ran,
+                # leave the cookie alone: the browser may already have a new one.
+                if response.status_code < 500 and session.save():
                     # session_key must exist after save()
                     assert session.session_key is not None, (
                         "Session key should exist after save()"

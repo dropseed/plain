@@ -1,0 +1,77 @@
+"""A session that ends while a request is using it stays ended."""
+
+from plain.runtime import settings
+from plain.sessions import SessionStore
+from plain.sessions.models import Session
+from plain.testing import Client, cases, override_settings
+
+SESSION_COOKIE = settings.SESSION_COOKIE_NAME
+
+
+def start_session() -> Client:
+    client = Client()
+    client.get("/set?value=blue")
+    return client
+
+
+@cases(True, False)
+def test_request_does_not_bring_back_a_session_that_ended_during_it(changes_session):
+    client = start_session()
+    ended_key = client.cookies[SESSION_COOKIE].value
+
+    # A request that only reads saves the session too with this setting
+    with override_settings(SESSION_SAVE_EVERY_REQUEST=not changes_session):
+        response = client.post(
+            "/ended-during-request",
+            form_data={"change": "yes" if changes_session else ""},
+        )
+
+    assert response.status_code == 200
+    assert Session.query.count() == 0
+    # The browser may already have a new cookie, from logging in again
+    assert SESSION_COOKIE not in response.cookies
+    assert SessionStore(ended_key).get("value") is None
+
+
+def test_save_reports_whether_the_session_was_saved():
+    store = SessionStore()
+    store["value"] = "blue"
+    assert store.save() is True
+
+    slow = SessionStore(store.session_key)
+    slow["value"] = "green"
+    assert slow.save() is True
+
+    store.flush()
+    slow["value"] = "red"
+    assert slow.save() is False
+    assert slow.save() is False
+    assert Session.query.count() == 0
+
+
+def test_session_can_be_used_again_after_flushing_it():
+    store = SessionStore()
+    store["value"] = "blue"
+    store.save()
+    old_key = store.session_key
+
+    store.flush()
+    store["value"] = "green"
+
+    assert store.save() is True
+    assert store.session_key != old_key
+    assert Session.query.get().session_data == {"value": "green"}
+
+
+def test_cleared_session_is_saved_under_the_same_key():
+    store = SessionStore()
+    store["value"] = "blue"
+    store.save()
+
+    store.clear()
+    store["other"] = "green"
+
+    assert store.save() is True
+    session = Session.query.get()
+    assert session.session_key == store.session_key
+    assert session.session_data == {"other": "green"}

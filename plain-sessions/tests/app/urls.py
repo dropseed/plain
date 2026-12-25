@@ -1,4 +1,5 @@
 from plain.http import Response
+from plain.sessions.models import Session
 from plain.sessions.views import SessionView
 from plain.urls import Router, path
 
@@ -27,6 +28,18 @@ class FlushView(SessionView):
         return Response("flushed")
 
 
+class EndedDuringRequestView(SessionView):
+    """The session's row is deleted while the view runs, like a logout in another
+    request does."""
+
+    def post(self):
+        assert self.session["value"]
+        Session.query.filter(session_key=self.session.session_key).delete()
+        if self.request.form_data["change"]:
+            self.session["value"] = "changed"
+        return Response("done")
+
+
 class AppRouter(Router):
     namespace = ""
     urls = (
@@ -34,4 +47,5 @@ class AppRouter(Router):
         path("set", SetView),
         path("get", GetView),
         path("flush", FlushView),
+        path("ended-during-request", EndedDuringRequestView),
     )

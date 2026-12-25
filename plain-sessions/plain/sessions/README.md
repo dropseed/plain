@@ -100,6 +100,8 @@ session = get_request_session(request)
 session.flush()
 ```
 
+Once a session is flushed, a request that was already using it can't save it again. Its changes to the session are discarded, and [`save()`](./core.py#SessionStore) returns `False`.
+
 ### Cycling session keys
 
 To create a new session key while retaining the current session data (useful for security purposes):
@@ -195,6 +197,8 @@ session_instance = session.model_instance  # Returns the Session model or None
 #### Why is my session not being saved?
 
 Sessions are only saved when modified (when you set or delete a value). If you need the session to be saved on every request, set `SESSION_SAVE_EVERY_REQUEST = True` in your settings.
+
+Changes are also discarded if the session was ended by another request, such as a logout, before this request finished.
 
 ## Installation
 
