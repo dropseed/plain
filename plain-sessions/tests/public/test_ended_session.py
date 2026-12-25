@@ -14,10 +14,16 @@ def start_session() -> Client:
     return client
 
 
+def create_saved_store() -> SessionStore:
+    store = SessionStore()
+    store["value"] = "blue"
+    store.save()
+    return store
+
+
 @cases(True, False)
 def test_request_does_not_bring_back_a_session_that_ended_during_it(changes_session):
     client = start_session()
-    ended_key = client.cookies[SESSION_COOKIE].value
 
     # A request that only reads saves the session too with this setting
     with override_settings(SESSION_SAVE_EVERY_REQUEST=not changes_session):
@@ -30,7 +36,6 @@ def test_request_does_not_bring_back_a_session_that_ended_during_it(changes_sess
     assert Session.query.count() == 0
     # The browser may already have a new cookie, from logging in again
     assert SESSION_COOKIE not in response.cookies
-    assert SessionStore(ended_key).get("value") is None
 
 
 def test_save_reports_whether_the_session_was_saved():
@@ -50,9 +55,7 @@ def test_save_reports_whether_the_session_was_saved():
 
 
 def test_session_can_be_used_again_after_flushing_it():
-    store = SessionStore()
-    store["value"] = "blue"
-    store.save()
+    store = create_saved_store()
     old_key = store.session_key
 
     store.flush()
@@ -64,9 +67,7 @@ def test_session_can_be_used_again_after_flushing_it():
 
 
 def test_cleared_session_is_saved_under_the_same_key():
-    store = SessionStore()
-    store["value"] = "blue"
-    store.save()
+    store = create_saved_store()
 
     store.clear()
     store["other"] = "green"
@@ -78,9 +79,7 @@ def test_cleared_session_is_saved_under_the_same_key():
 
 
 def test_cycling_the_key_keeps_the_row_and_ends_the_old_key():
-    store = SessionStore()
-    store["value"] = "blue"
-    store.save()
+    store = create_saved_store()
     old_key = store.session_key
     [before] = Session.query.all()
 
@@ -94,9 +93,7 @@ def test_cycling_the_key_keeps_the_row_and_ends_the_old_key():
 
 
 def test_cycling_the_key_does_not_bring_back_an_ended_session():
-    store = SessionStore()
-    store["value"] = "blue"
-    store.save()
+    store = create_saved_store()
     slow = SessionStore(store.session_key)
     assert slow["value"] == "blue"
 
@@ -117,9 +114,7 @@ def test_cycling_the_key_of_a_new_session_creates_it():
 
 
 def test_flushing_ends_a_session_whose_key_another_request_changed():
-    store = SessionStore()
-    store["value"] = "blue"
-    store.save()
+    store = create_saved_store()
     logout = SessionStore(store.session_key)
     assert logout["value"] == "blue"
 
@@ -131,9 +126,7 @@ def test_flushing_ends_a_session_whose_key_another_request_changed():
 
 
 def test_flushing_a_cleared_session_deletes_the_row():
-    store = SessionStore()
-    store["value"] = "blue"
-    store.save()
+    store = create_saved_store()
 
     # Cleared before anything has been read from it
     unread_store = SessionStore(store.session_key)

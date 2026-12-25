@@ -1,4 +1,8 @@
-"""Logging in while another request ends or replaces the session."""
+"""Logging in while another request ends or replaces the session.
+
+This app's user has no password, so tests about changing one set
+AUTH_USER_SESSION_HASH_FIELD to another field.
+"""
 
 from app.users.models import User
 from plain.auth.requests import get_request_user
@@ -30,6 +34,13 @@ def start_session(**data):
     return session.session_key
 
 
+def start_logged_in_session(user, **data):
+    request, session = build_session_request(start_session(**data))
+    login(request, user)
+    session.save()
+    return session
+
+
 def test_double_clicked_login_works_and_keeps_the_session_data() -> None:
     user = User.query.create(username="ada")
     session_key = start_session(cart="1 book")
@@ -47,26 +58,38 @@ def test_double_clicked_login_works_and_keeps_the_session_data() -> None:
     assert session.session_data["_auth_user_id"] == user.id
 
 
-def test_login_works_when_the_same_users_session_was_just_ended() -> None:
+def test_login_starts_empty_when_the_session_was_just_ended() -> None:
     user = User.query.create(username="ada")
-    request, session = build_session_request(start_session())
-    login(request, user)
-    session.save()
+    session = start_logged_in_session(user, cart="1 book")
     slow_request, slow = build_session_request(session.session_key)
 
     session.flush()
     login(slow_request, user)
 
     assert slow.save() is True
-    assert SessionStore(slow.session_key)["_auth_user_id"] == user.id
+    [saved] = Session.query.all()
+    assert saved.session_data["_auth_user_id"] == user.id
+    assert "cart" not in saved.session_data
+
+
+def test_slow_anonymous_request_does_not_undo_a_login() -> None:
+    user = User.query.create(username="ada")
+    session_key = start_session()
+    login_request, session = build_session_request(session_key)
+    _, slow = build_session_request(session_key)
+
+    login(login_request, user)
+    session.save()
+    slow["cart"] = "1 book"
+
+    assert slow.save() is False
+    assert Session.query.get().session_data["_auth_user_id"] == user.id
 
 
 def test_double_clicked_password_change_stays_logged_in() -> None:
     user = User.query.create(username="ada")
     with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
-        request, session = build_session_request(start_session())
-        login(request, user)
-        session.save()
+        session = start_logged_in_session(user)
         first_request, first = build_session_request(session.session_key)
         second_request, second = build_session_request(session.session_key)
         assert get_request_user(first_request) == get_request_user(second_request)
@@ -86,9 +109,7 @@ def test_double_clicked_password_change_stays_logged_in() -> None:
 def test_requests_sent_together_stay_logged_in_when_the_secret_key_changes() -> None:
     user = User.query.create(username="ada")
     with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
-        request, session = build_session_request(start_session())
-        login(request, user)
-        session.save()
+        session = start_logged_in_session(user)
 
         with override_settings(SECRET_KEY="new", SECRET_KEY_FALLBACKS=["test"]):
             for _ in range(2):
@@ -104,14 +125,8 @@ def test_requests_sent_together_stay_logged_in_when_the_secret_key_changes() -> 
 
 def test_password_change_does_not_undo_a_logout() -> None:
     user = User.query.create(username="ada")
-    anonymous = SessionStore()
-    anonymous.save()
-
-    # This app's user has no password, so another field stands in for it
     with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
-        login_request, session = build_session_request(anonymous.session_key)
-        login(login_request, user)
-        session.save()
+        session = start_logged_in_session(user)
         slow_request, slow = build_session_request(session.session_key)
         assert get_request_user(slow_request) == user
 
