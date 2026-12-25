@@ -7,7 +7,7 @@ from plain.sessions import get_request_session
 from plain.utils.crypto import salted_hmac
 from plain.utils.encoding import force_bytes
 
-from .requests import get_request_user, set_request_user
+from .requests import set_request_user
 
 if TYPE_CHECKING:
     from app.users.models import User
@@ -32,12 +32,22 @@ def update_session_auth_hash(request: Request, user: User) -> None:
     session hash will be derived and update the session hash appropriately to
     prevent a password change from logging out the session from which the
     password was changed.
+
+    Call this in the same transaction that saves the password. Otherwise another
+    request could see the new password with the old session, and end the session.
     """
 
     session = get_request_session(request)
-    session.cycle_key()
-    if get_request_user(request) == user:
+    # Not get_request_user(), which could load the user now and end the session,
+    # because the password has already changed
+    is_own_session = (
+        _USER_ID_SESSION_KEY in session
+        and int(session[_USER_ID_SESSION_KEY]) == user.id
+    )
+    if is_own_session and settings.AUTH_USER_SESSION_HASH_FIELD:
         session[_USER_HASH_SESSION_KEY] = get_session_auth_hash(user)
+    # Saves the new hash and the new key together
+    session.cycle_key()
 
 
 def _get_session_auth_fallback_hash(user: User) -> Generator[str]:
@@ -81,10 +91,11 @@ def login(request: Request, user: User) -> None:
             # If the session hash does not match the current hash, reset the
             # session. Most likely this means the password was changed.
             session.flush()
-    else:
-        # Invalidate the current session key and generate a new one to enhance security,
-        # typically done after user login to prevent session fixation attacks.
-        session.cycle_key()
+    # Invalidate the current session key and generate a new one to enhance security,
+    # typically done after user login to prevent session fixation attacks.
+    elif not session.cycle_key():
+        # Another request ended the session, so its data shouldn't come back
+        session.flush()
 
     session[_USER_ID_SESSION_KEY] = user.id
     session[_USER_HASH_SESSION_KEY] = session_auth_hash
@@ -148,10 +159,13 @@ def get_user(request: Request) -> User | None:
                 )
                 for fallback_auth_hash in _get_session_auth_fallback_hash(user)
             ):
-                session.cycle_key()
+                # The key stays the same. A page can send several requests at
+                # once, and they would each replace the others' key.
                 session[_USER_HASH_SESSION_KEY] = session_auth_hash
             else:
-                session.flush()
+                # The request that changed the password gave its session a new
+                # key. That session is still logged in.
+                session.flush_unless_key_changed()
                 user = None
 
     return user

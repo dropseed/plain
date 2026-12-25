@@ -1,12 +1,12 @@
 """The SQL SessionStore.save() emits, pinned statement by statement.
 
-save() is one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`. It used to be
-`update_or_create()`: a `SELECT ... FOR UPDATE` followed by an INSERT or an
-UPDATE, inside a transaction. These pin the statement list so a regression back
-to the read-then-write shape shows up as a failing test rather than as extra
-round trips in production.
+Saving a new session is one INSERT, and saving an existing one is one
+`UPDATE ... RETURNING`. It is not an upsert, which would bring back a session
+that another request ended. These pin the statement list so a regression to a
+read-then-write shape shows up as a failing test rather than as extra round
+trips in production.
 
-The SAVEPOINT / RELEASE SAVEPOINT statements come from save()'s own
+The SAVEPOINT / RELEASE SAVEPOINT statements come from create()'s own
 `transaction.atomic()` nesting inside the transaction every test runs in.
 """
 
@@ -23,7 +23,7 @@ from plain.sessions.models import Session
 from plain.utils import timezone
 
 
-def test_new_session_save_is_one_insert_on_conflict() -> None:
+def test_new_session_save_is_one_insert() -> None:
     store = SessionStore()
     store["a"] = 1
 
@@ -32,16 +32,15 @@ def test_new_session_save_is_one_insert_on_conflict() -> None:
 
     sql = queries.sql_statements()
     assert len(sql) == 4
-    assert sql[0].startswith("SAVEPOINT")
     # _get_new_session_key() checks the key it minted isn't already taken.
-    assert sql[1].startswith("SELECT")
+    assert sql[0].startswith("SELECT")
+    assert sql[1].startswith("SAVEPOINT")
     assert sql[2].startswith('INSERT INTO "plainsessions_session"')
-    assert 'ON CONFLICT("session_key") DO UPDATE SET' in sql[2]
-    assert "RETURNING" in sql[2]
+    assert "ON CONFLICT" not in sql[2]
     assert sql[3].startswith("RELEASE SAVEPOINT")
 
 
-def test_resaving_a_session_is_one_insert_on_conflict() -> None:
+def test_resaving_a_session_is_one_update() -> None:
     store = SessionStore()
     store["a"] = 1
     store.save()
@@ -53,18 +52,12 @@ def test_resaving_a_session_is_one_insert_on_conflict() -> None:
         reopened.save()
 
     sql = queries.sql_statements()
-    assert len(sql) == 3
-    assert sql[0].startswith("SAVEPOINT")
-    assert sql[1].startswith('INSERT INTO "plainsessions_session"')
-    assert 'ON CONFLICT("session_key") DO UPDATE SET' in sql[1]
-    assert "RETURNING" in sql[1]
-    assert sql[2].startswith("RELEASE SAVEPOINT")
-
-    # No SELECT ... FOR UPDATE: the conflict clause decides which row is written.
-    assert not any("FOR UPDATE" in statement for statement in sql)
+    assert len(sql) == 1
+    assert sql[0].startswith('UPDATE "plainsessions_session"')
+    assert "RETURNING" in sql[0]
 
 
-def test_conflict_updates_the_session_but_not_created_at() -> None:
+def test_resaving_a_session_does_not_change_created_at() -> None:
     store = SessionStore()
     store["a"] = 1
     store.save()
@@ -75,11 +68,10 @@ def test_conflict_updates_the_session_but_not_created_at() -> None:
     with capture_queries() as queries:
         reopened.save()
 
-    insert = next(s for s in queries.sql_statements() if s.startswith("INSERT"))
-    set_clause = insert.split("DO UPDATE SET")[1].split(" RETURNING ")[0]
-    assert '"expires_at" = EXCLUDED."expires_at"' in set_clause
-    assert '"session_data" = EXCLUDED."session_data"' in set_clause
-    # created_at is the row's creation time -- a conflict must not reset it.
+    update = next(s for s in queries.sql_statements() if s.startswith("UPDATE"))
+    set_clause = update.split(" SET ")[1].split(" WHERE ")[0]
+    assert '"expires_at"' in set_clause
+    assert '"session_data"' in set_clause
     assert '"created_at"' not in set_clause
 
 

@@ -48,12 +48,9 @@ class SessionStore(MutableMapping):
         return len(self._session)
 
     def clear(self) -> None:
-        # To avoid unnecessary persistent storage accesses, we set up the
-        # internals directly (loading data wastes time, since we are going to
-        # set it to an empty dict anyway).
+        # Loaded first, since flush() and cycle_key() need the row's ID
+        self._get_session_data()
         self._session_cache = {}
-        self._session_instance = None
-        self.accessed = True
         self.modified = True
 
     def is_empty(self) -> bool:
@@ -128,31 +125,63 @@ class SessionStore(MutableMapping):
         Remove the current session data from the database and regenerate the
         key.
         """
+        instance = self.model_instance
         self.clear()
-        key = self.session_key
-        if key is not None:
-            try:
-                model = self._model
-                model.query.where(model.session_key.equals(key)).get().delete()
-            except self._model.DoesNotExist:
-                pass
+        if instance is not None:
+            # Found by ID, since another request may have changed the key
+            model = self._model
+            model.query.where(model.id.equals(instance.id)).delete()
         self.session_key = None
         self._session_instance = None
 
-    def cycle_key(self) -> None:
+    def flush_unless_key_changed(self) -> None:
         """
-        Create a new session key, while retaining the current session data.
+        Like flush(), but keep the row if another request changed its key after
+        this request loaded it.
+
+        For ending a session because its data is out of date: whoever changed
+        the key also saved newer data.
         """
-        data = self._session
-        key = self.session_key
-        self.create()
-        self._session_cache = data
-        if key:
-            try:
-                model = self._model
-                model.query.where(model.session_key.equals(key)).get().delete()
-            except self._model.DoesNotExist:
-                pass
+        self.clear()
+        if self.session_key is not None:
+            model = self._model
+            model.query.where(model.session_key.equals(self.session_key)).delete()
+        self.session_key = None
+        self._session_instance = None
+
+    def cycle_key(self) -> bool:
+        """
+        Save the session under a new key, keeping its data. The old key stops
+        working.
+
+        Returns False, without changing anything, if the session was ended after
+        this request loaded it.
+        """
+        instance = self.model_instance
+        if instance is None:
+            self.create()
+            return True
+
+        model = self._model
+        new_key = self._get_new_session_key()
+        # Found by ID, since another request may have changed the key
+        updated = (
+            model.query.where(model.id.equals(instance.id))
+            .returning()
+            .update(
+                session_key=new_key,
+                session_data=self._session,
+                expires_at=timezone.now()
+                + timedelta(seconds=settings.SESSION_COOKIE_AGE),
+            )
+        )
+        if not updated:
+            return False
+
+        self.session_key = new_key
+        self._session_instance = updated[0]
+        self.modified = True
+        return True
 
     def create(self) -> None:
         self.session_key = self._get_new_session_key()
@@ -166,25 +195,34 @@ class SessionStore(MutableMapping):
             )
         self.modified = True
 
-    def save(self) -> None:
+    def save(self) -> bool:
         """
-        Save the current session data to the database using upsert.
+        Save the current session data to the database.
+
+        Returns False, without saving, if another request ended the session or
+        changed its key after this request loaded it. Creating the row again
+        would undo a logout.
         """
         data = self._get_session_data(no_load=False)
 
-        with transaction.atomic():
-            if self.session_key is None:
-                self.session_key = self._get_new_session_key()
+        if self.session_key is None:
+            self.create()
+            return True
 
-            self._session_instance, created = self._model.query.upsert(
-                session_key=self.session_key,
-                defaults={
-                    "session_data": data,
-                    "expires_at": timezone.now()
-                    + timedelta(seconds=settings.SESSION_COOKIE_AGE),
-                },
-                unique_fields=[self._model.session_key],
+        model = self._model
+        # Found by key, not by ID. If the key was changed by a login, this older
+        # copy of the data would overwrite the login.
+        updated = (
+            model.query.where(model.session_key.equals(self.session_key))
+            .returning()
+            .update(
+                session_data=data,
+                expires_at=timezone.now()
+                + timedelta(seconds=settings.SESSION_COOKIE_AGE),
             )
+        )
+        if not updated:
+            return False
 
-        if created:
-            self.modified = True
+        self._session_instance = updated[0]
+        return True
