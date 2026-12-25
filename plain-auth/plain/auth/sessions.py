@@ -83,14 +83,14 @@ def login(request: Request, user: User) -> None:
     else:
         session_auth_hash = ""
 
-    if _is_another_login(session, user=user, session_auth_hash=session_auth_hash):
-        # Start with an empty session instead of reusing another user's, or one
-        # from before the password changed
+    # The key changes at login to prevent session fixation attacks, and the data is
+    # kept. Start with an empty session instead if this one belongs to another user,
+    # is from before the password changed, or was just ended by another request.
+    if (
+        _is_another_login(session, user=user, session_auth_hash=session_auth_hash)
+        or not session.cycle_key()
+    ):
         session.flush()
-    elif not session.cycle_key():
-        # The key changes at login to prevent session fixation attacks. If another
-        # request ended the session in the meantime, start a new one.
-        session.create()
 
     session[_USER_ID_SESSION_KEY] = user.id
     session[_USER_HASH_SESSION_KEY] = session_auth_hash

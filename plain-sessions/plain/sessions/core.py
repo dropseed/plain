@@ -125,12 +125,11 @@ class SessionStore(MutableMapping):
         Remove the current session data from the database and regenerate the
         key.
         """
-        # Found by ID, since another request may have changed the key
         instance = self.model_instance
         self.clear()
         if instance is not None:
-            model = self._model
-            model.query.where(model.id.equals(instance.id)).delete()
+            # Deletes by ID, since another request may have changed the key
+            instance.delete()
         self.session_key = None
         self._session_instance = None
 
@@ -139,8 +138,7 @@ class SessionStore(MutableMapping):
         Give the session a new key, keeping its data. The old key stops working.
 
         Returns False, without changing anything, if the session was ended after
-        this request loaded it. Call create() to start a new session with the
-        same data.
+        this request loaded it.
         """
         instance = self.model_instance
         if instance is None:
@@ -179,9 +177,9 @@ class SessionStore(MutableMapping):
         """
         Save the current session data to the database.
 
-        Returns False, without saving, if the session was ended after this
-        request loaded it. Creating the row again would undo a logout that
-        happened in another request.
+        Returns False, without saving, if another request ended the session or
+        changed its key after this request loaded it. Creating the row again
+        would undo a logout.
         """
         data = self._get_session_data(no_load=False)
 
@@ -190,6 +188,8 @@ class SessionStore(MutableMapping):
             return True
 
         model = self._model
+        # Found by key, not by ID. If the key was changed by a login, this older
+        # copy of the data would overwrite the login.
         updated = (
             model.query.where(model.session_key.equals(self.session_key))
             .returning()
