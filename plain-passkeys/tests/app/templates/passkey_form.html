@@ -1,0 +1,6 @@
+<form method="post">
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    {% for error in form.credential.errors %}<p>{{ error }}</p>{% endfor %}
+    <input type="hidden" name="credential">
+    <p>recovery_user: {{ recovery_user|default("") }}</p>
+</form>

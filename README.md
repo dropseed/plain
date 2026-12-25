@@ -178,6 +178,7 @@ plain docs --search "queryset"         # search across all packages
 **Users:**
 
 - [plain.passwords](https://plainframework.com/docs/plain-passwords/plain/passwords/) — password auth
+- [plain.passkeys](https://plainframework.com/docs/plain-passkeys/plain/passkeys/) — passkey auth
 - [plain.oauth](https://plainframework.com/docs/plain-oauth/plain/oauth/) — social login
 - [plain.loginlink](https://plainframework.com/docs/plain-loginlink/plain/loginlink/) — magic links
 

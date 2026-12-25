@@ -39,6 +39,7 @@ The `plain` package includes everything you need to start handling web requests 
 - [plain.auth](/plain-auth/plain/auth/README.md) - User authentication and authorization.
 - [plain.oauth](/plain-oauth/plain/oauth/README.md) - OAuth authentication and API access.
 - [plain.passwords](/plain-passwords/plain/passwords/README.md) - Password-based login and registration.
+- [plain.passkeys](/plain-passkeys/plain/passkeys/README.md) - Passkey login, registration, and recovery.
 - [plain.loginlink](/plain-loginlink/plain/loginlink/README.md) - Login links for passwordless authentication.
 
 ## Admin Packages

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Passkeys{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-5 py-16">
+    <h1 class="page-h1">Passkeys</h1>
+
+    <ul class="mt-6 flex flex-col gap-5">
+        {% for passkey in passkeys %}
+        <li>
+            {{ passkey }}{% if not passkey.is_backed_up %} (only on one device){% endif %}
+            <form method="post" action="{{ url('passkeys:delete', id=passkey.id) }}">
+                <button type="submit" class="body-link">Delete</button>
+            </form>
+        </li>
+        {% else %}
+        <li>No passkeys yet.</li>
+        {% endfor %}
+    </ul>
+
+    <p class="mt-6"><a class="body-link" href="{{ url('passkeys:register') }}">Add a passkey</a></p>
+</div>
+{% endblock %}

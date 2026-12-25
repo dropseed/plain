@@ -96,6 +96,7 @@ class User(postgres.Model):
 To log users in, you need to pair this package with an authentication method:
 
 - [plain.passwords](../../plain-passwords/plain/passwords/README.md) - Username/password authentication
+- [plain.passkeys](../../plain-passkeys/plain/passkeys/README.md) - Passkey authentication
 - [plain.oauth](../../plain-oauth/plain/oauth/README.md) - OAuth provider authentication
 - [plain.loginlink](../../plain-loginlink/plain/loginlink/README.md) - Magic link authentication
 

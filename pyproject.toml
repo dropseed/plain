@@ -30,6 +30,7 @@ dev = [
   "plain-oauth",
   "plain-oauthserver",
   "plain-pages",
+  "plain-passkeys",
   "plain-passwords",
   "plain-scan",
   "plain-sessions",
@@ -80,6 +81,7 @@ package = false
 "plain-oauth" = { workspace = true }
 "plain-oauthserver" = { workspace = true }
 "plain-pages" = { workspace = true }
+"plain-passkeys" = { workspace = true }
 "plain-passwords" = { workspace = true }
 "plain-scan" = { workspace = true }
 "plain-sessions" = { workspace = true }
@@ -125,6 +127,7 @@ extra-paths = [
   "plain-dev/tests",
   "plain-mcp/tests",
   "plain-oauthserver/tests",
+  "plain-passkeys/tests",
   "plain-postgres/tests",
   "plain-templates/tests",
   "plain-testing/tests",
