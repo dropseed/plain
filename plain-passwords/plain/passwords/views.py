@@ -11,6 +11,7 @@ from plain.http import (
     BadRequestError400,
     RedirectResponse,
 )
+from plain.postgres import transaction
 from plain.signing import BadSignature, SignatureExpired, TimestampSigner
 from plain.templates.views import CreateView, FormView
 from plain.urls import reverse
@@ -152,10 +153,11 @@ class PasswordChangeView(AuthView, FormView[PasswordChangeForm]):
         return kwargs
 
     def form_valid(self, form: PasswordChangeForm) -> Response:
-        form.save()
-        # Updating the password logs out all other sessions for the user
-        # except the current one.
-        update_session_auth_hash(self.request, form.user)
+        with transaction.atomic():
+            form.save()
+            # Updating the password logs out all other sessions for the user
+            # except the current one.
+            update_session_auth_hash(self.request, form.user)
         return super().form_valid(form)
 
 

@@ -134,6 +134,21 @@ class SessionStore(MutableMapping):
         self.session_key = None
         self._session_instance = None
 
+    def flush_unless_key_changed(self) -> None:
+        """
+        Like flush(), but keep the row if another request changed its key after
+        this request loaded it.
+
+        For ending a session because its data is out of date: whoever changed
+        the key also saved newer data.
+        """
+        self.clear()
+        if self.session_key is not None:
+            model = self._model
+            model.query.where(model.session_key.equals(self.session_key)).delete()
+        self.session_key = None
+        self._session_instance = None
+
     def cycle_key(self) -> bool:
         """
         Save the session under a new key, keeping its data. The old key stops

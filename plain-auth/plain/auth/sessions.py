@@ -32,12 +32,16 @@ def update_session_auth_hash(request: Request, user: User) -> None:
     session hash will be derived and update the session hash appropriately to
     prevent a password change from logging out the session from which the
     password was changed.
+
+    Call this in the same transaction that saves the password. Otherwise another
+    request could see the new password with the old session, and end the session.
     """
 
     session = get_request_session(request)
-    session.cycle_key()
     if get_request_user(request) == user:
         session[_USER_HASH_SESSION_KEY] = get_session_auth_hash(user)
+    # Saves the new hash and the new key together
+    session.cycle_key()
 
 
 def _get_session_auth_fallback_hash(user: User) -> Generator[str]:
@@ -128,9 +132,8 @@ def get_user(request: Request) -> User | None:
     # (like password), then we verify that the hash of that field is still
     # the same as when the session was created.
     #
-    # If it has changed (i.e. password changed), then nobody is logged in.
-    # The session isn't flushed here, because the request that is changing the
-    # password may be about to save the new hash in it.
+    # If it has changed (i.e. password changed), then the session
+    # is no longer valid and cleared out.
     if settings.AUTH_USER_SESSION_HASH_FIELD:
         session_hash = session.get(_USER_HASH_SESSION_KEY)
         if not session_hash:
@@ -154,6 +157,9 @@ def get_user(request: Request) -> User | None:
                 # once, and they would each replace the others' key.
                 session[_USER_HASH_SESSION_KEY] = session_auth_hash
             else:
+                # The request that changed the password gave its session a new
+                # key. That session is still logged in.
+                session.flush_unless_key_changed()
                 user = None
 
     return user
