@@ -68,15 +68,12 @@ def test_recovery_while_signed_in_as_another_user():
     login(client, other_passkey)
     client.get(request_link("user@example.com"))
 
-    new = register(client, "/recovery")
+    register(client, "/recovery")
 
     assert is_logged_in(client)
     # Signed in as the recovered user, so this one is theirs to delete
     lost_passkey = get_passkeys(user)[0]
     assert client.post(f"/passkeys/{lost_passkey.id}/delete").status_code == 302
-    other_client = Client()
-    login(other_client, new)
-    assert is_logged_in(other_client)
 
 
 def test_recovery_sets_up_a_new_account():

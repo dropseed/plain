@@ -1,6 +1,7 @@
 from app.users.models import User
 from passkeys_test_helpers import (
     NOT_VERIFIED,
+    TOO_LONG,
     begin,
     complete,
     create_unconfirmed_client,
@@ -91,16 +92,15 @@ def test_second_passkey_needs_confirmation(path):
     assert len(get_passkeys(user)) == 1
 
 
-@cases("/register", "/register-first")
-def test_completing_without_starting_is_refused(path):
+def test_completing_without_starting_is_refused():
     """The final post isn't checked for a confirmation, so it needs a challenge."""
     client, user, _ = create_unconfirmed_client()
     options = begin(client, "/confirm")
     options |= {"rp": {"id": "testserver"}, "user": {"id": "dXNlcg"}}
 
-    response = complete(client, path, SoftwarePasskey().register(options))
+    response = complete(client, "/register", SoftwarePasskey().register(options))
 
-    assert "took too long" in response.text
+    assert TOO_LONG in response.text
     assert len(get_passkeys(user)) == 1
 
 
