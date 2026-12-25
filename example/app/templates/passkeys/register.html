@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, nonfield_errors %}
+
+{% block title %}Add a passkey{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-5 py-16">
+    <h1 class="page-h1">Add a passkey</h1>
+
+    <form method="post" data-passkey="create" class="mt-6 flex flex-col gap-5">
+        {{ nonfield_errors(form) }}
+        <div class="nonfield-error" data-passkey-error hidden></div>
+        <input type="hidden" name="credential">
+        {{ field(form.name, "Name", placeholder="Work laptop") }}
+        <button type="submit" class="btn-primary self-start">Add a passkey</button>
+    </form>
+
+    <script src="{{ asset('passkeys/passkeys.js') }}" defer nonce="{{ request.csp_nonce }}"></script>
+</div>
+{% endblock %}

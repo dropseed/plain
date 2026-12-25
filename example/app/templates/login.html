@@ -13,5 +13,7 @@
         {{ field(form.password, "Password", type="password", autocomplete="current-password", required=True) }}
         <button type="submit" class="btn-primary self-start">Log in</button>
     </form>
+
+    <p class="mt-6"><a class="body-link" href="{{ url('passkeys:login') }}">Log in with a passkey</a></p>
 </div>
 {% endblock %}

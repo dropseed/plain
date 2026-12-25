@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 
 [manifest]
@@ -25,6 +25,7 @@ members = [
     "plain-oauth",
     "plain-oauthserver",
     "plain-pages",
+    "plain-passkeys",
     "plain-passwords",
     "plain-portal",
     "plain-postgres",
@@ -286,6 +287,7 @@ dependencies = [
     { name = "plain-oauth" },
     { name = "plain-oauthserver" },
     { name = "plain-pages" },
+    { name = "plain-passkeys" },
     { name = "plain-passwords" },
     { name = "plain-portal" },
     { name = "plain-postgres" },
@@ -320,6 +322,7 @@ requires-dist = [
     { name = "plain-oauth", editable = "plain-oauth" },
     { name = "plain-oauthserver", editable = "plain-oauthserver" },
     { name = "plain-pages", editable = "plain-pages" },
+    { name = "plain-passkeys", editable = "plain-passkeys" },
     { name = "plain-passwords", editable = "plain-passwords" },
     { name = "plain-portal", editable = "plain-portal" },
     { name = "plain-postgres", editable = "plain-postgres" },
@@ -331,6 +334,18 @@ requires-dist = [
     { name = "plain-toolbar", editable = "plain-toolbar" },
     { name = "plain-tunnel", editable = "plain-tunnel" },
     { name = "plain-vendor", editable = "plain-vendor" },
+]
+
+[[package]]
+name = "fido2"
+version = "2.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c8/1e/e6e7aaa9845e1353e529b415a63728f905554d4b2a63bd2ce1e8d2403f6a/fido2-2.3.0.tar.gz", hash = "sha256:59e49df81d8f471966648e694be02f21a7ca2e4eb2fac3a03da6db8c54aa56d8", size = 348657, upload-time = "2026-12-08T10:31:09.904Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5d/3e/98772a7e5f38bf7047997d12709e308d42d492b284b66f922827505122bf/fido2-2.3.0-py3-none-any.whl", hash = "sha256:5fccd1751dcee50a27c2d437c5469b92eaaabc85611a7b63eb51e605247014ad", size = 242288, upload-time = "2026-12-08T10:31:08.465Z" },
 ]
 
 [[package]]
@@ -1283,6 +1298,45 @@ requires-dist = [
 dev = [{ name = "plain-testing", editable = "plain-testing" }]
 
 [[package]]
+name = "plain-passkeys"
+version = "0.0.0"
+source = { editable = "plain-passkeys" }
+dependencies = [
+    { name = "fido2" },
+    { name = "plain" },
+    { name = "plain-assets" },
+    { name = "plain-auth" },
+    { name = "plain-email" },
+    { name = "plain-postgres" },
+    { name = "plain-sessions" },
+    { name = "plain-templates" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "plain-admin" },
+    { name = "plain-testing" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fido2", specifier = ">=2.3.0,<3" },
+    { name = "plain", editable = "plain" },
+    { name = "plain-assets", editable = "plain-assets" },
+    { name = "plain-auth", editable = "plain-auth" },
+    { name = "plain-email", editable = "plain-email" },
+    { name = "plain-postgres", editable = "plain-postgres" },
+    { name = "plain-sessions", editable = "plain-sessions" },
+    { name = "plain-templates", editable = "plain-templates" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "plain-admin", editable = "plain-admin" },
+    { name = "plain-testing", editable = "plain-testing" },
+]
+
+[[package]]
 name = "plain-passwords"
 version = "0.27.1"
 source = { editable = "plain-passwords" }
@@ -1582,6 +1636,7 @@ dev = [
     { name = "plain-oauth" },
     { name = "plain-oauthserver" },
     { name = "plain-pages" },
+    { name = "plain-passkeys" },
     { name = "plain-passwords" },
     { name = "plain-portal" },
     { name = "plain-postgres" },
@@ -1623,6 +1678,7 @@ dev = [
     { name = "plain-oauth", editable = "plain-oauth" },
     { name = "plain-oauthserver", editable = "plain-oauthserver" },
     { name = "plain-pages", editable = "plain-pages" },
+    { name = "plain-passkeys", editable = "plain-passkeys" },
     { name = "plain-passwords", editable = "plain-passwords" },
     { name = "plain-portal", editable = "plain-portal" },
     { name = "plain-postgres", editable = "plain-postgres" },

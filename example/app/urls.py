@@ -16,6 +16,7 @@ from app.tasks.api import TasksAPIRouter
 from app.tasks.urls import TasksRouter
 from app.views.api import APIRouter
 from app.views.jobs import RunExampleJobView
+from app.views.passkeys import PasskeysRouter
 from app.views.sse import ClockView, StockTickerView
 from app.views.websocket import EchoWebSocketView, WebSocketDemoView
 
@@ -61,6 +62,7 @@ class AppRouter(Router):
         ),
         path("login", LoginView, name="login"),
         path("logout", LogoutView, name="logout"),
+        include("passkeys", PasskeysRouter),
         path("error", ErrorView, name="error"),
         path("sse", SSEDemoView, name="sse_demo"),
         path("sse/clock", ClockView, name="sse_clock"),

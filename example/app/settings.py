@@ -21,6 +21,7 @@ INSTALLED_PACKAGES = [
     "plain.oauth",
     "plain.oauthserver",
     "plain.pages",
+    "plain.passkeys",
     "plain.passwords",
     "plain.sessions",
     "plain.tailwind",
@@ -61,5 +62,8 @@ MIDDLEWARE = [
 ]
 
 AUTH_LOGIN_URL = "login"
+
+PASSKEYS_RP_ID = "example.localhost"
+PASSKEYS_CONFIRM_URL = "passkeys:confirm"
 
 API_OPENAPI_ROUTER = "app.views.api.APIRouter"

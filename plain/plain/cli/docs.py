@@ -30,6 +30,7 @@ KNOWN_PACKAGES = {
     "plain-postgres": "Model data and store it in a database",
     "plain-oauth": "OAuth provider login",
     "plain-pages": "Serve static pages, markdown, and assets",
+    "plain-passkeys": "Passkey authentication",
     "plain-passwords": "Password authentication",
     "plain-scan": "Test for production best practices",
     "plain-sessions": "Database-backed sessions",
