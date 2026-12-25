@@ -99,7 +99,15 @@ class PasskeyFormView[F: PasskeyForm](AuthView, FormView[F], ABC):
 
     def post(self) -> Response:
         if self.is_completing:
-            return super().post()
+            form = self.get_form()
+            if form.is_valid():
+                return self.form_valid(form)
+            if "credential" in form.errors:
+                # The input is hidden, so show its error with the form's own. This
+                # is what people see when passkeys.js didn't load.
+                message = " ".join(form.errors["credential"])
+                form.add_error(None, ValidationError(message))
+            return self.render(form=form)
 
         try:
             self._check_other_fields(self.get_form())

@@ -228,3 +228,12 @@ def test_malformed_credential(credential):
 
     assert response.status_code == 200
     assert "Please try again" in response.text
+
+
+@cases({"credential": ""}, {})
+def test_form_submitted_without_the_script(form_data):
+    response = Client().post("/login", form_data=form_data)
+
+    assert response.status_code == 200
+    # The template only shows errors that aren't about a field
+    assert response.text.count("didn&#39;t provide a passkey") == 1

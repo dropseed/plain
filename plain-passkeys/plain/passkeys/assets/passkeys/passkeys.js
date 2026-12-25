@@ -47,8 +47,9 @@
       headers: { Accept: "application/json" },
     });
     if (response.redirected) {
-      // The person has to log in or confirm first. Reloading redirects the page too.
-      window.location.reload();
+      // The person has to log in or confirm first. Loading the page redirects it too.
+      // reload() would repeat the POST if this page is the result of a failed attempt.
+      window.location.replace(window.location.pathname + window.location.search);
       return null;
     }
     if (!response.headers.get("Content-Type")?.includes("application/json")) {

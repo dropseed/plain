@@ -15,6 +15,7 @@ from passkeys_test_helpers import (
 from plain.auth.testing import login_client
 from plain.email.testing import outbox
 from plain.passkeys import ceremonies
+from plain.passkeys.challenges import CHALLENGE_MAX_AGE
 from plain.passkeys.testing import SoftwarePasskey
 from plain.passkeys.views import PasskeyRegisterView
 from plain.testing import Client, cases, patch
@@ -64,6 +65,8 @@ def test_register_options():
     assert options["user"]["name"] == "user@example.com"
     assert options["authenticatorSelection"]["residentKey"] == "required"
     assert options["authenticatorSelection"]["userVerification"] == "required"
+    # The browser gives up before the challenge expires
+    assert 0 < options["timeout"] < CHALLENGE_MAX_AGE * 1000
 
 
 def test_register_requires_login():

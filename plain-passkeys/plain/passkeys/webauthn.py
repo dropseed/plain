@@ -33,6 +33,7 @@ from fido2.webauthn import (
 )
 from plain.runtime import settings
 
+from .challenges import CHALLENGE_MAX_AGE
 from .exceptions import PasskeyError
 
 if TYPE_CHECKING:
@@ -186,6 +187,9 @@ def _get_server(request: Request) -> Fido2Server:
         verify_origin=verify_origin,
         verify_top_origin=reject_cross_origin,
         allowed_algorithms=ALLOWED_ALGORITHMS,
+        # In milliseconds. The browser has to give up before the challenge expires,
+        # or the device could keep a passkey that was never saved here.
+        timeout=(CHALLENGE_MAX_AGE - 10) * 1000,
     )
 
 
