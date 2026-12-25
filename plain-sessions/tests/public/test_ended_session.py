@@ -82,11 +82,13 @@ def test_cycling_the_key_keeps_the_row_and_ends_the_old_key():
     store = create_saved_store()
     old_key = store.session_key
     [before] = Session.query.all()
+    store["unsaved"] = "green"
 
     assert store.cycle_key() is True
 
     [after] = Session.query.all()
     assert after.id == before.id
+    assert after.session_data == {"value": "blue", "unsaved": "green"}
     assert after.session_key == store.session_key != old_key
     assert store["value"] == "blue"
     assert SessionStore(old_key).get("value") is None
@@ -123,6 +125,15 @@ def test_flushing_ends_a_session_whose_key_another_request_changed():
 
     assert Session.query.count() == 0
     assert store.save() is False
+
+
+def test_session_deleted_through_its_model_can_be_flushed():
+    store = create_saved_store()
+    store.model_instance.delete()
+
+    store.flush()
+
+    assert Session.query.count() == 0
 
 
 def test_flushing_a_cleared_session_deletes_the_row():
