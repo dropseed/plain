@@ -126,6 +126,19 @@ def test_request_during_a_password_change_does_not_log_the_person_out() -> None:
         assert get_request_user(next_request) == user
 
 
+def test_password_change_before_anything_reads_the_user() -> None:
+    user = User.query.create(username="ada")
+    with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
+        session = start_logged_in_session(user)
+        request, changed = build_session_request(session.session_key)
+
+        user = change_username(user, "new hash")
+        update_session_auth_hash(request, user)
+
+        next_request, _ = build_session_request(changed.session_key)
+        assert get_request_user(next_request) == user
+
+
 def test_password_change_ends_other_sessions() -> None:
     user = User.query.create(username="ada")
     with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):

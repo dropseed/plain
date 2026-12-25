@@ -7,7 +7,7 @@ from plain.sessions import get_request_session
 from plain.utils.crypto import salted_hmac
 from plain.utils.encoding import force_bytes
 
-from .requests import get_request_user, set_request_user
+from .requests import set_request_user
 
 if TYPE_CHECKING:
     from app.users.models import User
@@ -38,7 +38,13 @@ def update_session_auth_hash(request: Request, user: User) -> None:
     """
 
     session = get_request_session(request)
-    if get_request_user(request) == user:
+    # Not get_request_user(), which could load the user now and end the session,
+    # because the password has already changed
+    is_own_session = (
+        _USER_ID_SESSION_KEY in session
+        and int(session[_USER_ID_SESSION_KEY]) == user.id
+    )
+    if is_own_session and settings.AUTH_USER_SESSION_HASH_FIELD:
         session[_USER_HASH_SESSION_KEY] = get_session_auth_hash(user)
     # Saves the new hash and the new key together
     session.cycle_key()

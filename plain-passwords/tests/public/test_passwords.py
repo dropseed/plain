@@ -11,7 +11,7 @@ import re
 from app.users.models import User
 from plain.auth.testing import login_client
 from plain.email.testing import outbox
-from plain.testing import Client
+from plain.testing import Client, override_settings
 
 # Passwords chosen to satisfy PasswordField's default validators
 # (minimum length, not a common password, not entirely numeric).
@@ -190,6 +190,26 @@ def test_change_password_correct_old_password_changes_it():
     assert response.status_code == 302
     assert password_works("change-ok@example.com", NEW_PASSWORD)
     assert not password_works("change-ok@example.com", OLD_PASSWORD)
+
+
+def test_change_password_without_a_session_hash():
+    """An empty setting keeps other sessions logged in after a password change."""
+    client = Client()
+    login_client(client, make_user(email="no-hash@example.com"))
+
+    with override_settings(AUTH_USER_SESSION_HASH_FIELD=""):
+        response = client.post(
+            "/change",
+            form_data={
+                "current_password": OLD_PASSWORD,
+                "new_password1": NEW_PASSWORD,
+                "new_password2": NEW_PASSWORD,
+            },
+        )
+        assert is_logged_in(client)
+
+    assert response.status_code == 302
+    assert password_works("no-hash@example.com", NEW_PASSWORD)
 
 
 def test_change_password_wrong_old_password_is_rejected():
