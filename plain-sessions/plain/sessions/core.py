@@ -139,20 +139,33 @@ class SessionStore(MutableMapping):
         self.session_key = None
         self._session_instance = None
 
-    def cycle_key(self) -> None:
+    def cycle_key(self) -> bool:
         """
-        Create a new session key, while retaining the current session data.
+        Give the session a new key, keeping its data. The old key stops working.
+
+        Returns False, without changing anything, if the session was ended after
+        this request loaded it. Call create() to start a new session with the
+        same data.
         """
-        data = self._session
-        key = self.session_key
-        self.create()
-        self._session_cache = data
-        if key:
-            try:
-                model = self._model
-                model.query.where(model.session_key.equals(key)).get().delete()
-            except self._model.DoesNotExist:
-                pass
+        self._get_session_data()
+        if self.session_key is None:
+            self.create()
+            return True
+
+        model = self._model
+        new_key = self._get_new_session_key()
+        updated = (
+            model.query.where(model.session_key.equals(self.session_key))
+            .returning()
+            .update(session_key=new_key)
+        )
+        if not updated:
+            return False
+
+        self.session_key = new_key
+        self._session_instance = updated[0]
+        self.modified = True
+        return True
 
     def create(self) -> None:
         self.session_key = self._get_new_session_key()

@@ -84,7 +84,9 @@ def login(request: Request, user: User) -> None:
     else:
         # Invalidate the current session key and generate a new one to enhance security,
         # typically done after user login to prevent session fixation attacks.
-        session.cycle_key()
+        if not session.cycle_key():
+            # Another request ended the session, or already logged in with it
+            session.create()
 
     session[_USER_ID_SESSION_KEY] = user.id
     session[_USER_HASH_SESSION_KEY] = session_auth_hash

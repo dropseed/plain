@@ -75,3 +75,42 @@ def test_cleared_session_is_saved_under_the_same_key():
     session = Session.query.get()
     assert session.session_key == store.session_key
     assert session.session_data == {"other": "green"}
+
+
+def test_cycling_the_key_keeps_the_row_and_ends_the_old_key():
+    store = SessionStore()
+    store["value"] = "blue"
+    store.save()
+    old_key = store.session_key
+    [before] = Session.query.all()
+
+    assert store.cycle_key() is True
+
+    [after] = Session.query.all()
+    assert after.id == before.id
+    assert after.session_key == store.session_key != old_key
+    assert store["value"] == "blue"
+    assert SessionStore(old_key).get("value") is None
+
+
+def test_cycling_the_key_does_not_bring_back_an_ended_session():
+    store = SessionStore()
+    store["value"] = "blue"
+    store.save()
+    slow = SessionStore(store.session_key)
+    assert slow["value"] == "blue"
+
+    store.flush()
+
+    assert slow.cycle_key() is False
+    assert slow.save() is False
+    assert Session.query.count() == 0
+
+
+def test_cycling_the_key_of_a_new_session_creates_it():
+    store = SessionStore()
+    store["value"] = "blue"
+
+    assert store.cycle_key() is True
+
+    assert Session.query.get().session_data == {"value": "blue"}

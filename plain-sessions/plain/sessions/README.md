@@ -117,6 +117,8 @@ session = get_request_session(request)
 session.cycle_key()
 ```
 
+The session keeps its database row, so a foreign key to [`Session`](./models.py#Session) still points to it. `cycle_key()` returns `False` if another request ended the session.
+
 ### Checking if session is empty
 
 ```python
