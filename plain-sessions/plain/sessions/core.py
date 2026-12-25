@@ -128,14 +128,16 @@ class SessionStore(MutableMapping):
         instance = self.model_instance
         self.clear()
         if instance is not None:
-            # Deletes by ID, since another request may have changed the key
-            instance.delete()
+            # Found by ID, since another request may have changed the key
+            model = self._model
+            model.query.where(model.id.equals(instance.id)).delete()
         self.session_key = None
         self._session_instance = None
 
     def cycle_key(self) -> bool:
         """
-        Give the session a new key, keeping its data. The old key stops working.
+        Save the session under a new key, keeping its data. The old key stops
+        working.
 
         Returns False, without changing anything, if the session was ended after
         this request loaded it.
@@ -151,7 +153,12 @@ class SessionStore(MutableMapping):
         updated = (
             model.query.where(model.id.equals(instance.id))
             .returning()
-            .update(session_key=new_key)
+            .update(
+                session_key=new_key,
+                session_data=self._session,
+                expires_at=timezone.now()
+                + timedelta(seconds=settings.SESSION_COOKIE_AGE),
+            )
         )
         if not updated:
             return False

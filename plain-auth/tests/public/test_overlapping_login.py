@@ -34,8 +34,8 @@ def start_session(**data):
     return session.session_key
 
 
-def start_logged_in_session(user, **data):
-    request, session = build_session_request(start_session(**data))
+def start_logged_in_session(user):
+    request, session = build_session_request(start_session())
     login(request, user)
     session.save()
     return session
@@ -60,8 +60,9 @@ def test_double_clicked_login_works_and_keeps_the_session_data() -> None:
 
 def test_login_starts_empty_when_the_session_was_just_ended() -> None:
     user = User.query.create(username="ada")
-    session = start_logged_in_session(user, cart="1 book")
-    slow_request, slow = build_session_request(session.session_key)
+    session_key = start_session(cart="1 book")
+    _, session = build_session_request(session_key)
+    slow_request, slow = build_session_request(session_key)
 
     session.flush()
     login(slow_request, user)
@@ -104,6 +105,54 @@ def test_double_clicked_password_change_stays_logged_in() -> None:
 
         next_request, _ = build_session_request(second.session_key)
         assert get_request_user(next_request) == user
+
+
+def test_request_during_a_password_change_does_not_log_the_person_out() -> None:
+    user = User.query.create(username="ada")
+    with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
+        session = start_logged_in_session(user)
+        change_request, change = build_session_request(session.session_key)
+        assert get_request_user(change_request) == user
+        before_request, _ = build_session_request(session.session_key)
+        after_request, _ = build_session_request(session.session_key)
+
+        # The password is saved first, and then the session
+        user = change_username(user, "new hash")
+        assert get_request_user(before_request) is None
+        update_session_auth_hash(change_request, user)
+        change.save()
+        assert get_request_user(after_request) is None
+
+        next_request, _ = build_session_request(change.session_key)
+        assert get_request_user(next_request) == user
+
+
+def test_password_change_logs_out_other_sessions() -> None:
+    user = User.query.create(username="ada")
+    with override_settings(AUTH_USER_SESSION_HASH_FIELD="username"):
+        session = start_logged_in_session(user)
+        user = change_username(user, "new hash")
+
+        for _ in range(2):
+            request, _session = build_session_request(session.session_key)
+            assert get_request_user(request) is None
+
+        # Logging in again doesn't reuse the session from before the change
+        login(request, user)
+        _session.save()
+        assert _session.session_key != session.session_key
+        assert Session.query.count() == 1
+
+
+def test_logging_in_again_as_the_same_user_keeps_the_key() -> None:
+    """An app can call login() on each request, from a single sign-on header."""
+    user = User.query.create(username="ada")
+    session = start_logged_in_session(user)
+
+    for _ in range(2):
+        request, same_session = build_session_request(session.session_key)
+        login(request, user)
+        assert same_session.save() is True
 
 
 def test_requests_sent_together_stay_logged_in_when_the_secret_key_changes() -> None:
